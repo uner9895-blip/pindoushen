@@ -265,3 +265,42 @@ body:has(#maker[open]){overflow:hidden}
  #maker .mk-head{gap:3px 5px}
  #maker .mk-tools{scroll-padding-inline:8px}
 }
+
+/* Compare the original photograph without regenerating the drawing. */
+#maker .mk-desk{grid-template-rows:auto auto minmax(0,1fr) auto auto auto}
+#maker .mk-compare{display:flex;align-items:center;gap:9px;padding:3px 12px 7px;min-width:0;flex-wrap:wrap}
+#maker #mk-views{display:flex;gap:2px;background:var(--tint);padding:3px;border-radius:5px}
+#maker .mk-compare button{font-size:14px;min-height:31px;padding:3px 14px;white-space:nowrap;border-radius:3px;justify-content:center}
+#maker #mk-trace{border:1px solid var(--active);color:var(--active)}
+#maker #mk-state{color:var(--quiet);font-size:13px}
+#maker #mk-detach{color:var(--signal);padding:3px 5px}
+#maker #mk-board[data-view=original]{cursor:grab}
+#maker #mk-blend{flex:1;max-width:230px;min-width:113px;font-size:12px}
+#maker #mk-blend #mk-alpha{flex:1;width:100%;min-width:48px}
+#maker #mk-views [aria-pressed=true]{font-weight:600;box-shadow:0 1px 3px #204b3920}
+#maker #mk-help{color:#ffe09b;font-weight:600}
+#maker .mk-head #mk-back:focus:not(:focus-visible){outline:none}
+@media (max-width:880px),(max-height:520px){
+ #maker .mk-compare{padding:1px 8px 5px;gap:7px}
+ #maker .mk-compare button{padding:2px 9px;font-size:13px;min-height:30px}
+ #maker #mk-state{font-size:11px}
+ #maker #mk-detach:not([hidden]) ~ #mk-state,#maker #mk-blend:not([hidden]) ~ #mk-state{display:none}
+ #maker #mk-blend{gap:3px;margin:0;min-width:100px}
+ #maker #mk-blend output{width:auto}
+ #maker .mk-head :is(#mk-help,#mk-new,#mk-open,#mk-save,#mk-theme){white-space:nowrap}
+}
+@media (max-width:420px){
+ #maker #mk-blend{font-size:0;min-width:76px}
+ #maker #mk-views button{padding-inline:8px}
+}
+@media (max-width:360px){
+ #maker #mk-detach{font-size:12px}
+ #maker .mk-compare{gap:4px}
+ #maker #mk-state{max-width:115px;line-height:1.25}
+ #maker #mk-views button{padding-inline:6px}
+ #maker #mk-detach:not([hidden]) ~ #mk-blend output{display:none}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #maker .mk-desk{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+ #maker .mk-compare{padding:0 8px 2px}
+}

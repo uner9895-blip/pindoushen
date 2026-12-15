@@ -3,7 +3,7 @@
   <h2 id="mk-title">制图室</h2><span class="mk-private">拼豆神 · 免费制图</span>
   <div class="mk-actions">
     <button id="mk-new">新建画布</button>
-    <button id="mk-import" class="line">选择照片</button>
+    <button id="mk-import" class="line">照片转图</button>
     <input hidden type="file" id="mk-file" accept="image/jpeg,image/png,image/webp">
     <button id="mk-open">打开草稿</button>
     <input hidden type="file" id="mk-draft" accept=".json">
@@ -15,7 +15,7 @@
 </div>
 <div class="mk-body">
   <section class="mk-in">
-    <div class="mk-caption"><b>原图</b><button id="mk-demo">双鲤示例</button><button id="mk-clear">清除图片</button></div>
+    <div class="mk-caption"><b>取景</b><button id="mk-demo">双鲤示例</button><button id="mk-clear">清空画布</button></div>
     <canvas id="mk-origin" aria-label="原图和裁切范围，可拖动取景"></canvas>
     <label class="mk-name">作品名<input id="mk-name" maxlength="18" value="双鲤" autocomplete="off"></label>
     <div id="mk-parameters">
@@ -24,11 +24,11 @@
       <div class="mk-seg mk-presets"><button data-size="50">50</button><button data-size="52">52</button><button data-size="75">75</button><button data-size="100">100</button><button data-size="104">104</button><button data-size="208">208</button></div>
       <label class="mk-range"><input type="checkbox" checked id="mk-use-limit" aria-label="限制颜色数量">最多用色<input id="mk-limit" type="range" min="2" max="221" value="32"><output></output></label>
       <label class="mk-range"><input type="checkbox" checked id="mk-use-clean" aria-label="启用去杂色">去杂色<input id="mk-clean" type="range" min="0" max="100" value="35"><output></output></label>
-      <label class="mk-range"><input type="checkbox" checked id="mk-under" aria-label="显示参考图层">原图层<input id="mk-reference" type="range" min="0" max="100" value="30"><output></output></label>
+      <label class="mk-range"><input type="checkbox" checked id="mk-under" aria-label="叠图显示底图">底图浓度<input id="mk-reference" type="range" min="5" max="100" value="100"><output></output></label>
       <label class="mk-range">裁切放大<input id="mk-scale" type="range" min="100" max="400" value="100"><output></output></label>
-      <p>放大后拖动原图取景。更改尺寸或配色将重新生成候选。</p>
+      <p>选照片后自动配色。格数越多，细节越多。放大后拖动小图取景，重配色前记得保存手改的草稿。</p>
     </div>
-    <p id="mk-reopened" hidden>无参考图，可自由绘制。点击「新建画布」自定行列。</p>
+    <p id="mk-reopened" hidden>想照着照片描？点画布上方「加底图」。希望自动配色就点「照片转图」。</p>
     <label>速度 <input id="mk-speed" type="number" min="1" max="5000" value="600" aria-label="每小时拼豆颗数"> 颗 / 小时</label>
     <p id="mk-hours"></p>
     <p class="mk-note">照片只在你的浏览器处理。自动配色仅供初稿，请核对细节与实物色。</p>
@@ -50,6 +50,16 @@
       <button id="mk-undo" title="Ctrl Z">↶ 撤销</button>
       <button id="mk-redo" title="Ctrl Y">↷ 重做</button>
     </div>
+    <div class="mk-compare">
+      <div id="mk-views" role="group" aria-label="对照方式">
+        <button id="mk-original">看原图</button><button id="mk-mix">叠着改</button><button id="mk-chart">看图纸</button>
+      </div>
+      <button id="mk-trace" hidden>＋ 加底图</button>
+      <input hidden id="mk-trace-file" type="file" accept="image/jpeg,image/png,image/webp">
+      <button id="mk-detach" hidden>移除底图</button>
+      <label id="mk-blend" hidden><input type="checkbox" id="mk-over" checked hidden>图纸浓度<input type="range" id="mk-alpha" min="5" max="95" value="50" aria-label="图纸浓度"><output>50%</output></label>
+      <span id="mk-state"></span>
+    </div>
     <div class="mk-viewport">
       <canvas id="mk-board" tabindex="0" aria-label="拼豆画布。滚轮缩放，按住 Alt 点格取色"></canvas>
       <span id="mk-tip" role="status"></span>
@@ -57,7 +67,7 @@
     <div class="mk-view">
       <label><input id="mk-labels" type="checkbox">色号</label>
       <label><input id="mk-axis" type="checkbox" checked>坐标</label>
-      <label id="mk-blend"><input id="mk-over" type="checkbox" checked aria-label="显示拼豆图层">拼豆<input type="range" id="mk-alpha" value="100" min="0" max="100" aria-label="拼豆图层不透明度"> <output>100%</output></label>
+
       <button id="mk-out" aria-label="缩小">−</button><button id="mk-fit" title="回到全图">全图</button><output id="mk-rate"></output><button id="mk-in" aria-label="放大">＋</button>
       <button id="mk-collapse" aria-pressed="false">收色盘</button>
     </div>

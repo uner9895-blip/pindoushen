@@ -28,6 +28,30 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
   const settings=['w','h','limit','clean','scale']
   const num=id=>Number($(id).value)
   let image=null,p,used,mode='pen',highlight=null,dirty=false,retouched=false
+  let trace=null,display='chart',example=false
+  function detach(){
+    trace?.close();trace=null;display='chart'
+  }
+  function syncDisplay(){
+    if(!image&&!trace)display='chart'
+    for(const id of ['original','mix','chart'])$(id).setAttribute('aria-pressed',String(id===display))
+    $('views').hidden=!image&&!trace
+    $('trace').hidden=!!(image||trace)
+    $('detach').hidden=!trace
+    $('blend').hidden=display!=='mix'
+    $('state').textContent=!image&&!trace?'照着照片画，不改已有色号':display==='original'?'仅查看 · 可缩放平移':display==='mix'?'底图不会印出':
+      (trace?'手动描画':retouched?'已手动修改':example?'双鲤示例 · 自动配色':'已自动配色')
+    board.dataset.view=display
+    $('over').checked=display!=='original'
+  }
+  function switchView(next){
+    if(!trace&&!image&&next!=='chart')return
+    display=next
+    if(next==='mix')$('under').checked=true
+    position=null;highlight=null
+    syncLabels();queueDraw()
+  }
+  for(const key of ['original','mix','chart'])$(key).onclick=()=>switchView(key)
   let framing={x:.5,y:.5},previous,sourceDrag,zoom=1,panX=0,panY=0,tipTimer,frame,timer
   let hand=null,space=false,position=null,attempt=0,waiting=false,closed=false
   let lastActive=Date.now(),active=true
@@ -51,6 +75,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
     board.classList.toggle('move',next==='move')
   }
   function syncLabels(){
+    syncDisplay()
     $('limit').disabled=!$('use-limit').checked;$('clean').disabled=!$('use-clean').checked
     $('reference').disabled=!$('under').checked;$('alpha').disabled=!$('over').checked
     for(const id of ['limit','clean','scale','alpha','reference']){
@@ -121,8 +146,9 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
   function dispatch(keepView){
     retouched=false;highlight=null;position=null
     if(!keepView)fit()
-    $('clear').hidden=$('origin').hidden=$('parameters').hidden=$('blend').hidden=!image
+    $('clear').hidden=$('origin').hidden=$('parameters').hidden=!image
     $('reopened').hidden=!!image
+    if(!image&&!trace)$('reopened').textContent='点「加底图」照着照片画，或点「照片转图」生成新图纸。'
     syncLabels();drawReference();summarize();queueDraw()
   }
   function flush(){
@@ -157,7 +183,8 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
   for(const b of desk.querySelectorAll('[data-size]'))b.onclick=()=>{longest(+b.dataset.size);requestBuild()}
   for(const id of ['limit','clean','scale'])$(id).oninput=requestBuild
   for(const id of ['use-limit','use-clean'])$(id).onchange=requestBuild
-  for(const id of ['under','over','reference'])$(id).oninput=()=>{syncLabels();queueDraw()}
+  $('reference').oninput=()=>switchView('mix')
+  $('under').oninput=()=>switchView($('under').checked?'mix':'chart')
   origin.onpointerdown=e=>{
     if(!image||sourceDrag)return
     flush()
@@ -187,14 +214,14 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
     if(dirty&&!confirm('当前画布有未存的修改，确定换图吗？')){next.close();return}
     const old=image,oldP=p
     image=next;framing={x:.5,y:.5};$('lock').checked=true
-    $('use-limit').checked=$('use-clean').checked=$('over').checked=$('under').checked=true;$('reference').value=30
+    $('use-limit').checked=$('use-clean').checked=$('over').checked=$('under').checked=true;$('reference').value=100
     $('scale').value=100;$('limit').value=32;$('clean').value=35;longest(demo?104:75)
     p=null
     try{rebuild()}catch(e){next.close();image=old;p=oldP;restore();throw e}
-    old?.close()
-    $('alpha').value=100;$('name').value=title||'我的拼豆';dirty=!demo
+    old?.close();detach();example=demo
+    $('alpha').value=50;$('name').value=title||'我的拼豆';dirty=!demo
     setTool('pen');syncLabels();queueDraw()
-    if(!demo)inform('已根据照片生成候选，可以调色或逐格改')
+    if(!demo)inform('已自动生成初稿。点「叠着改」对照照片修细节。')
   }
   const demo=async()=>loadPhoto(await (await fetch(publicSite?'./sample.webp':'/sample.webp')).blob(),'双鲤',true)
   $('demo').onclick=guarded(demo)
@@ -203,6 +230,23 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
     const file=$('file').files[0];$('file').value=''
     if(file)return loadPhoto(file,file.name.replace(/\.[^.]+$/,'').slice(0,18))
   })
+  $('trace').onclick=()=>$('trace-file').click()
+  $('trace-file').onchange=guarded(async()=>{
+    const file=$('trace-file').files[0];$('trace-file').value=''
+    if(!file||image||trace)return
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20*1024*1024)throw Error('请选择 20 MiB 以内的图片')
+    const seq=++attempt
+    const next=await createImageBitmap(file).catch(()=>{throw Error('无法读取这张底图')})
+    if(seq!==attempt||closed||image||trace){next.close();return}
+    if(next.width*next.height>40000000){next.close();throw Error('照片超过 4000 万像素，请先缩小照片')}
+    trace=next;$('alpha').value=50;$('reference').value=100
+    $('reopened').textContent='底图按画布比例居中裁切，只供描画。草稿只保留色号，重开后可再加底图。'
+    switchView('mix');panel('paint');inform('底图只作参考，不会自动配色。')
+  })
+  $('detach').onclick=()=>{
+    detach();switchView('chart')
+    $('reopened').textContent='点「加底图」照着照片画，或点「照片转图」生成新图纸。'
+  }
   $('name').oninput=()=>{dirty=true}
   function download(blob,name){
     const url=URL.createObjectURL(blob),a=document.createElement('a')
@@ -235,9 +279,9 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
     })
     validate(next);flush()
     if(dirty&&!confirm('确定放下当前未保存的修改，打开这份草稿吗？'))return
-    image?.close();image=null;p=next;previous=null;dirty=false
+    image?.close();image=null;detach();p=next;previous=null;dirty=false
     $('over').checked=true;$('w').value=p.w;$('h').value=p.h;panel('paint')
-    $('name').value=data.name;$('alpha').value=100;setTool('pen');dispatch(false)
+    $('name').value=data.name;$('alpha').value=50;setTool('pen');dispatch(false)
     inform('已打开草稿。可继续修改色号和空位')
   })
   function view(){
@@ -274,8 +318,8 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
   function inspectCell(){
     const c=surface(lens),{x,y,w,h,step:d}=view()
     $('cell').textContent=position?('第 '+(position.y+1)+' 行　'+(position.x+1)+' 列　'+nameOf(p.matrix[position.y][position.x])):
-      (matchMedia('(max-width:880px), (pointer:coarse)').matches?'双指缩放 · 左滑工具栏':($('labels').checked&&d<17?'指向任意格，查看局部大字':'滚轮缩放 · Alt 取色 · 右键擦除'))
-    if(!position||mode==='move'||image&&(!num('alpha')||!$('over').checked))return
+      (matchMedia('(max-width:880px), (pointer:coarse)').matches?'长按看说明 · 双指缩放':($('labels').checked&&d<17?'指向任意格，查看局部大字':'滚轮缩放 · Alt 取色 · 右键擦除'))
+    if(!position||mode==='move'||display==='original')return
     const px=x+d*position.x,py=y+d*position.y
     c.lineWidth=3;c.strokeStyle='white';c.strokeRect(px,py,d,d)
     c.lineWidth=1.5;c.strokeStyle='#992f19';c.strokeRect(px,py,d,d)
@@ -310,24 +354,24 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
     const x0=Math.max(0,Math.floor(-x/d)),x1=Math.min(p.w,Math.ceil((w-x)/d))
     const y0=Math.max(0,Math.floor(-y/d)),y1=Math.min(p.h,Math.ceil((h-y)/d))
     const labels=$('labels').checked,axes=$('axis').checked
-    const alpha=image?($('over').checked?num('alpha')/100:0):1
+    const alpha=display==='original'?0:display==='mix'?num('alpha')/100:1
     $('rate').textContent=Math.round(zoom*100)+'%'
     c.save()
     if(axes){c.beginPath();c.rect(29,22,w-58,h-44);c.clip()}
     c.fillStyle='#fffdf7';c.fillRect(x,y,p.w*d,p.h*d)
-    if(alpha<1&&image&&$('under').checked){
-      const a=p.photoCandidate.crop
-      c.globalAlpha=num('reference')/100
-      c.drawImage(image,a.x,a.y,a.width,a.height,x,y,p.w*d,p.h*d)
+    if(alpha<1&&(trace||image)){
+      const a=trace?photoCrop(trace.width,trace.height,{aspect:p.w/p.h}):p.photoCandidate.crop
+      c.globalAlpha=display==='original'?1:num('reference')/100
+      c.drawImage(trace||image,a.x,a.y,a.width,a.height,x,y,p.w*d,p.h*d)
     }
     c.textBaseline='middle';c.textAlign='center'
     c.font='600 '+Math.min(32,Math.max(1,d*.49))+'px Arial'
     const unit=1/(Math.min(2,window.devicePixelRatio||1))
     // Round shared edges identically. (x+d*i)+d can land on the other side of half a pixel.
     const at=n=>Math.round(n/unit)*unit
-    for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){
+    if(alpha)for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){
       const id=p.matrix[j][i],l=x+d*i,t=y+d*j
-      c.globalAlpha=alpha
+      c.globalAlpha=id===null&&display==='mix'?0:alpha
       c.fillStyle=id===null?((i+j)%2?'#f2f0e9':'#fffdf7'):palette[id].previewHEX
       c.fillRect(at(l),at(t),at(x+d*(i+1))-at(l),at(y+d*(j+1))-at(t))
       if(labels&&id!==null){
@@ -355,7 +399,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
       c.font='12px Arial'
       const gap=d>=25?1:d>=6?5:d>=3?10:26
       const top=clamp(y-13,9,h-9),bottom=clamp(y+d*p.h+13,9,h-9)
-      const left=clamp(x-17,14,w-14),right=clamp(x+d*p.w+17,14,w-14)
+      const left=clamp(x-16,15,w-15),right=clamp(x+d*p.w+17,14,w-14)
       const axis=(n,xx,yy)=>{
         if(xx<5||xx>w-5||yy<6||yy>h-6)return
         c.fillStyle='#eef0e8f2';c.fillRect(xx-12,yy-8,24,16)
@@ -378,7 +422,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
   $('fit').onclick=fit
   $('axis').onchange=queueDraw
   $('labels').onchange=queueDraw
-  $('alpha').oninput=()=>{syncLabels();queueDraw()}
+  $('alpha').oninput=()=>switchView('mix')
   board.onwheel=e=>{e.preventDefault();if(!hand)scale(e.deltaY>0?.85:1/.85,e)}
   board.oncontextmenu=e=>e.preventDefault()
   function put(x,y,id){
@@ -514,7 +558,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
       if(lastMiddle&&e.timeStamp-lastMiddle.time<420&&Math.hypot(lastMiddle.x-e.clientX,lastMiddle.y-e.clientY)<8){lastMiddle=null;fit();return}
       lastMiddle={time:e.timeStamp,x:e.clientX,y:e.clientY}
     }
-    const tool=e.button===1?'move':e.button===2?'eraser':e.altKey?'pick':space?'fill':mode
+    const tool=display==='original'||e.button===1?'move':e.button===2?'eraser':e.altKey?'pick':space?'fill':mode
     const cell=hit(e)
     if(!cell&&tool!=='move')return
     position=cell
@@ -524,7 +568,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
       else{select(id);inform('已取色 '+nameOf(id))}
       queueDraw();return
     }
-    if(tool!=='move'&&image&&(!num('alpha')||!$('over').checked)){inform('当前在看原图，请先开启拼豆图层');return}
+
     board.setPointerCapture(e.pointerId)
     const id=tool==='eraser'?null:p.selected
     hand={pointer:e.pointerId,start:cell,x:e.clientX,y:e.clientY,panX,panY,op:[],id,tool}
@@ -611,6 +655,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
     return b
   }
   function summarize(){
+    syncDisplay()
     used=[...stats(p)].filter(([id])=>id!==null).sort((a,b)=>b[1]-a[1]||a[0]-b[0])
     const beads=used.reduce((n,entry)=>n+entry[1],0)
     $('total').textContent=p.w+' × '+p.h+'　'+beads+' 颗　'+used.length+' 色'+(p.w*p.h===beads?'':'　'+(p.w*p.h-beads)+' 空')
@@ -741,8 +786,8 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
     if(dirty&&!confirm('当前图纸有未保存的修改，确定放下它并打开空白画布吗？'))return
     ++attempt
     const selected=p?.selected??0
-    image?.close();image=null;p=fresh(w,h);p.palette=palette;p.selected=selected
-    $('w').value=w;$('h').value=h;$('name').value='我的拼豆';$('alpha').value=100;$('over').checked=true
+    image?.close();image=null;detach();p=fresh(w,h);p.palette=palette;p.selected=selected
+    $('w').value=w;$('h').value=h;$('name').value='我的拼豆';$('alpha').value=50;$('over').checked=true
     previous=null;dirty=false;setTool('pen');dispatch(false);$('start').close()
     $('base').click();panel('paint')
   }
@@ -837,7 +882,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
     },
     leave(){
       if(dirty&&!confirm('还有未保存的制图草稿，确定退出吗？'))return false
-      closed=true;image?.close();clearInterval(session);resize.disconnect()
+      closed=true;image?.close();detach();clearInterval(session);resize.disconnect()
       window.removeEventListener('beforeunload',warn)
       return true
     }

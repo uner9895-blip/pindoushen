@@ -1,4 +1,5 @@
-import {createDesk} from './creator.js'
+import {setupCoach} from './coach.js?g2'
+import {createDesk} from './creator.js?g2'
 import {describeDrawing} from './delivery.js'
 import {paint} from './paint.js'
 
@@ -76,11 +77,12 @@ function open(){
   if(opening)return
   opening=true
   $('#notice').textContent='正在准备画布…'
-  Promise.all([json('./swatches.json'),fetch('./creator.html').then(r=>{if(!r.ok)throw Error();return r.text()})]).then(async([table,html])=>{
+  Promise.all([json('./swatches.json'),fetch('./creator.html?g2').then(r=>{if(!r.ok)throw Error();return r.text()})]).then(async([table,html])=>{
     const bytes=table.colors.map(c=>[c.code,c.previewHEX,c.membership].join(',')+'\n').join('')
     const sha=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(bytes))
     if(Array.from(new Uint8Array(sha),n=>n.toString(16).padStart(2,'0')).join('')!==table.fingerprint)throw Error('色库校验失败')
     desk=await createDesk({...table,html,publicSite:true,watermark:mark},printing(table))
+    setupCoach(table.colors)
     $('#maker').addEventListener('close',()=>{if(opened&&location.hash!=='#gallery')location.hash='gallery'})
     $('#notice').textContent=''
     route()

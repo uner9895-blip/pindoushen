@@ -47,3 +47,36 @@ footer{padding:26px 0;margin-top:44px;border-top:1px solid var(--line);font-size
  .meta{padding:7px 0 0}
  #shelf{row-gap:20px}
 }
+
+#maker #mk-guide.tutorial{background:var(--panel);padding:21px;width:min(490px,95vw);max-height:93dvh;overscroll-behavior:contain;border:0}
+#maker .tutorial .mk-caption h2{font-size:22px}
+#maker .tutorial .lessons,#maker .tutorial #mk-try{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:12px;flex-wrap:wrap}
+#maker .tutorial .lessons{border-bottom:1px solid var(--edge);margin:10px 0 4px;justify-content:start}
+#maker .tutorial .lessons button{margin-bottom:-1px;flex:1;font-size:15px;color:var(--quiet)}
+#maker .tutorial .lessons [aria-pressed=true]{background:none;color:var(--active);border-bottom:3px solid var(--active);font-weight:700}
+#maker .tutorial h3{margin:14px 0 10px;letter-spacing:.02em;font-weight:600;font-size:18px}
+#maker .tutorial .practice{margin:auto;background:#123735;max-width:400px}
+#maker #mk-lesson{width:100%;height:auto;display:block}
+#maker #mk-counts{display:block;text-align:center;font-size:13px;line-height:2.2;color:#fff6e3;background:#123735}
+#maker .tutorial #mk-try button{min-width:48px;padding:4px 9px;border-radius:4px;border:1px solid var(--edge)}
+#maker .tutorial #mk-try [aria-pressed=true]{outline:2px solid #cb9359;outline-offset:1px}
+#maker .tutorial #mk-try input{flex:1;max-width:66%}
+#maker .tutorial #mk-try span{padding:1px 7px;font-size:13px}
+#maker .tutorial p{font-size:15px;color:var(--ink);line-height:1.65;margin:12px 0}
+#maker .tutorial .mk-actions{display:flex;justify-content:space-between}
+#maker .tutorial #mk-book label{padding:12px 0}
+#maker #mk-topic{width:0;flex:1}
+#maker .tutorial #mk-definition{padding:15px;border-left:3px solid var(--signal);background:var(--tint)}
+#maker button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#maker .tutorial #mk-got{font-size:14px}
+#maker .mk-head #mk-help{font-weight:600;color:#ffdfa6}
+@media(max-width:535px),(max-height:660px){
+ #maker #mk-guide.tutorial{padding:14px;max-height:96dvh}
+ #maker .tutorial .practice{max-width:min(400px,43vh)}
+ #maker .tutorial #mk-try button{font-size:13px;padding:3px 7px;min-width:40px}
+ #maker .tutorial p{font-size:14px}
+ #maker .tutorial h3{font-size:16px;margin:10px 0}
+ #maker .tutorial .lessons{margin:6px 0 3px}
+ #maker .tutorial #mk-try{gap:5px}
+ #maker .mk-head #mk-help{font-size:13px}
+}
