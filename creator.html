@@ -1,0 +1,118 @@
+<div class="mk-head">
+  <button id="mk-back">图纸馆</button>
+  <h2 id="mk-title">制图室</h2><span class="mk-private">拼豆神 · 免费制图</span>
+  <div class="mk-actions">
+    <button id="mk-new">新建画布</button>
+    <button id="mk-import" class="line">选择照片</button>
+    <input hidden type="file" id="mk-file" accept="image/jpeg,image/png,image/webp">
+    <button id="mk-open">打开草稿</button>
+    <input hidden type="file" id="mk-draft" accept=".json">
+    <button id="mk-save">保存草稿</button>
+    <button id="mk-help" title="操作帮助">帮助</button>
+    <button id="mk-theme" aria-pressed="false" title="切换工作台明暗">夜间</button>
+    <button id="mk-proof" class="primary">预览与导出</button>
+  </div>
+</div>
+<div class="mk-body">
+  <section class="mk-in">
+    <div class="mk-caption"><b>原图</b><button id="mk-demo">双鲤示例</button><button id="mk-clear">清除图片</button></div>
+    <canvas id="mk-origin" aria-label="原图和裁切范围，可拖动取景"></canvas>
+    <label class="mk-name">作品名<input id="mk-name" maxlength="18" value="双鲤" autocomplete="off"></label>
+    <div id="mk-parameters">
+      <div class="mk-caption"><b>图纸尺寸</b><label><input type="checkbox" id="mk-lock" checked>原比例</label></div>
+      <div class="mk-dim"><input type="number" id="mk-w" aria-label="列数" value="75" min="1" max="208"> × <input type="number" id="mk-h" aria-label="行数" value="75" min="1" max="208"> 格</div>
+      <div class="mk-seg mk-presets"><button data-size="50">50</button><button data-size="52">52</button><button data-size="75">75</button><button data-size="100">100</button><button data-size="104">104</button><button data-size="208">208</button></div>
+      <label class="mk-range"><input type="checkbox" checked id="mk-use-limit" aria-label="限制颜色数量">最多用色<input id="mk-limit" type="range" min="2" max="221" value="32"><output></output></label>
+      <label class="mk-range"><input type="checkbox" checked id="mk-use-clean" aria-label="启用去杂色">去杂色<input id="mk-clean" type="range" min="0" max="100" value="35"><output></output></label>
+      <label class="mk-range"><input type="checkbox" checked id="mk-under" aria-label="显示参考图层">原图层<input id="mk-reference" type="range" min="0" max="100" value="30"><output></output></label>
+      <label class="mk-range">裁切放大<input id="mk-scale" type="range" min="100" max="400" value="100"><output></output></label>
+      <p>放大后拖动原图取景。更改尺寸或配色将重新生成候选。</p>
+    </div>
+    <p id="mk-reopened" hidden>无参考图，可自由绘制。点击「新建画布」自定行列。</p>
+    <label>速度 <input id="mk-speed" type="number" min="1" max="5000" value="600" aria-label="每小时拼豆颗数"> 颗 / 小时</label>
+    <p id="mk-hours"></p>
+    <p class="mk-note">照片只在你的浏览器处理。自动配色仅供初稿，请核对细节与实物色。</p>
+  </section>
+  <section class="mk-desk">
+    <div class="mk-tools">
+      <button id="mk-ink" title="选画笔颜色"></button>
+      <button id="mk-adjust" class="mk-mobile">调图</button>
+      <button data-tool="pen" aria-pressed="true">画笔</button>
+      <button data-tool="eraser" title="也可按住鼠标右键">擦除</button>
+      <button data-tool="pick" title="按住 Alt 临时取色">取色</button>
+      <button data-tool="fill" title="空格加左键填充相邻同色">填充</button>
+      <button data-tool="line">直线</button>
+      <button data-tool="rect">矩形</button>
+      <button data-tool="ellipse">椭圆</button>
+      <button data-tool="move" title="按住中键平移，双击中键回全图">平移</button>
+      <label>笔宽<select id="mk-width" aria-label="笔宽"><option value="1">1 格</option><option value="2">2 格</option><option value="3">3 格</option><option value="4">4 格</option><option value="5">5 格</option><option value="7">7 格</option><option value="9">9 格</option><option value="13">13 格</option></select></label>
+      <label id="mk-solid-opt" hidden><input type="checkbox" id="mk-solid">实心</label>
+      <button id="mk-undo" title="Ctrl Z">↶ 撤销</button>
+      <button id="mk-redo" title="Ctrl Y">↷ 重做</button>
+    </div>
+    <div class="mk-viewport">
+      <canvas id="mk-board" tabindex="0" aria-label="拼豆画布。滚轮缩放，按住 Alt 点格取色"></canvas>
+      <span id="mk-tip" role="status"></span>
+    </div>
+    <div class="mk-view">
+      <label><input id="mk-labels" type="checkbox">色号</label>
+      <label><input id="mk-axis" type="checkbox" checked>坐标</label>
+      <label id="mk-blend"><input id="mk-over" type="checkbox" checked aria-label="显示拼豆图层">拼豆<input type="range" id="mk-alpha" value="100" min="0" max="100" aria-label="拼豆图层不透明度"> <output>100%</output></label>
+      <button id="mk-out" aria-label="缩小">−</button><button id="mk-fit" title="回到全图">全图</button><output id="mk-rate"></output><button id="mk-in" aria-label="放大">＋</button>
+      <button id="mk-collapse" aria-pressed="false">收色盘</button>
+    </div>
+    <div class="mk-readout"><span id="mk-cell"></span><span id="mk-total"></span></div>
+    <div class="mk-ribbon"><div id="mk-strip" aria-label="已用颜色和颗数"></div><button id="mk-remove" aria-pressed="false" title="点击画布或色条删除整种颜色，可撤销">一键删色</button></div>
+  </section>
+  <section class="mk-side">
+    <div class="mk-brush"><i id="mk-swatch"></i><div>当前画笔<strong id="mk-selected"></strong></div><span id="mk-chip"></span></div>
+    <div class="mk-seg mk-library"><button id="mk-used" aria-pressed="true">本图</button><button id="mk-base">基础 221</button><button id="mk-special">特殊 92</button><button id="mk-all">全部</button></div>
+    <div class="mk-search"><input type="search" id="mk-find" placeholder="色号、颜色、材质" aria-label="搜索色号" autocomplete="off"><select id="mk-sort" aria-label="色卡排序"><option value="code">按色号</option><option value="hue">按色相</option></select></div>
+    <div id="mk-groups" aria-label="色系和材质"></div>
+    <div id="mk-list" aria-label="色号与颗数"></div>
+    <button id="mk-batch" class="line">整色替换或删除</button>
+    <p>点击选色，悬停查位置。◇ 特殊豆请核对实物。</p>
+  </section>
+</div>
+<dialog id="mk-start" aria-labelledby="mk-new-title">
+  <h2 id="mk-new-title">新建空白画布</h2>
+  <form id="mk-create">
+    <div class="mk-dim"><label>列<input id="mk-cols" required type="number" min="1" max="208" value="52"></label><label>行<input id="mk-rows" required type="number" min="1" max="208" value="52"></label></div>
+    <div class="mk-seg"><button type="button" data-square="26">26</button><button type="button" data-square="50">50</button><button type="button" data-square="52">52</button><button type="button" data-square="75">75</button><button type="button" data-square="100">100</button><button type="button" data-square="104">104</button><button type="button" data-square="208">208</button></div>
+    <p>从空位开始，每边最多 208 格。</p>
+    <div class="mk-actions"><button id="mk-abort" type="button">取消</button><button class="primary">开始画画</button></div>
+  </form>
+</dialog>
+<dialog id="mk-guide" aria-labelledby="mk-guide-title">
+  <div class="mk-caption"><h2 id="mk-guide-title">怎么画</h2><button id="mk-got">知道了 ×</button></div>
+  <p>选照片调尺寸和颜色，也可新建空白画布。拖动原图取景，拖动滑条调整效果。修改配色前先保存精修草稿。</p>
+  <p>点色块选画笔。左键绘制，右键擦除。按住 Alt 取色，按住空格填充相连同色格。滚轮缩放，中键平移，双击中键复位。Ctrl Z 撤销，Ctrl Y 重做。</p>
+  <p>手机单指画，双指缩放和平移。点「色盘」选色，点「调图」调整照片。打开色号可在小格中读大字。</p>
+  <p>一键删色会清除整幅图中的同号豆。可连点不同颜色，点「结束删色」退出。选中图形工具后拖动，松开时落笔。</p>
+  <p>预览时可下载带水印的总图和色号清单。草稿保留色号和空位，不含照片。照片配色和预计用时仅供参考。</p>
+</dialog>
+<dialog id="mk-swap" aria-labelledby="mk-swap-title">
+  <h2 id="mk-swap-title">整色修改</h2>
+  <label>原色及颗数<select id="mk-from"></select></label>
+  <label>换成<select id="mk-to"></select></label>
+  <p id="mk-affected"></p>
+  <div class="mk-actions"><button id="mk-cancel">取消</button><button id="mk-apply" class="primary">确认修改</button></div>
+</dialog>
+<dialog id="mk-review" aria-labelledby="mk-review-title">
+  <div class="mk-caption"><h2 id="mk-review-title">核对图纸</h2><button id="mk-return">返回修改 ×</button></div>
+  <p id="mk-progress" role="status"></p>
+  <div class="mk-scroll"><img id="mk-sheet" alt="色号总图" hidden></div>
+  <div id="mk-receipt" hidden>
+    <div class="mk-actions">
+      <button id="mk-pos" class="line">下载正向总图</button>
+      <button id="mk-usage" class="line">下载色号清单</button>
+      <button id="mk-a4" class="line" title="按 A4 比例排版的 PNG，密集图纸请优先使用原尺寸总图">导出 A4 高清图</button>
+      <button id="mk-neg" class="line" hidden>下载镜像总图</button>
+      <button id="mk-direction" hidden>查看正向</button>
+    </div>
+    <label id="mk-verify"><input type="checkbox" id="mk-proofread">我已核对正向图、色号及材质，作品内没有文字</label>
+    <button id="mk-pair" class="primary" disabled>生成镜像并逐格核对</button>
+    <button id="mk-stage" class="primary" hidden></button>
+    <p>含文字的作品只下载正向图。</p>
+  </div>
+</dialog>

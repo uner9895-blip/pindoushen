@@ -1,0 +1,609 @@
+[
+ {
+  "name": "一伞听雨",
+  "size": "104x104",
+  "series": "人物",
+  "normal": "./books/001-normal.png",
+  "thumb": "./books/001.webp",
+  "mirror": "./books/001-mirror.png",
+  "list": "./books/001-list.png"
+ },
+ {
+  "name": "失语",
+  "size": "104x104",
+  "series": "人物",
+  "normal": "./books/002-normal.png",
+  "thumb": "./books/002.webp",
+  "mirror": "./books/002-mirror.png",
+  "list": "./books/002-list.png"
+ },
+ {
+  "name": "圣冕·男版",
+  "size": "104x104",
+  "series": "人物",
+  "normal": "./books/003-normal.png",
+  "thumb": "./books/003.webp",
+  "mirror": "./books/003-mirror.png",
+  "list": "./books/003-list.png"
+ },
+ {
+  "name": "驯雪",
+  "size": "104x104",
+  "series": "人物",
+  "normal": "./books/004-normal.png",
+  "thumb": "./books/004.webp",
+  "mirror": "./books/004-mirror.png",
+  "list": "./books/004-list.png"
+ },
+ {
+  "name": "烟雨清绝",
+  "size": "104x104",
+  "series": "人物",
+  "normal": "./books/005-normal.png",
+  "thumb": "./books/005.webp",
+  "mirror": "./books/005-mirror.png",
+  "list": "./books/005-list.png"
+ },
+ {
+  "name": "荆冠",
+  "size": "104x97",
+  "series": "人物",
+  "normal": "./books/006-normal.png",
+  "thumb": "./books/006.webp",
+  "mirror": "./books/006-mirror.png",
+  "list": "./books/006-list.png"
+ },
+ {
+  "name": "夜之城外卖王",
+  "size": "104x104",
+  "series": "人物",
+  "normal": "./books/007-normal.png",
+  "thumb": "./books/007.webp",
+  "list": "./books/007-list.png"
+ },
+ {
+  "name": "烈焰暗金·齐天大圣",
+  "size": "104x104",
+  "series": "人物",
+  "normal": "./books/008-normal.png",
+  "thumb": "./books/008.webp",
+  "list": "./books/008-list.png"
+ },
+ {
+  "name": "红域回望",
+  "size": "104x104",
+  "series": "人物",
+  "normal": "./books/009-normal.png",
+  "thumb": "./books/009.webp",
+  "mirror": "./books/009-mirror.png",
+  "list": "./books/009-list.png"
+ },
+ {
+  "name": "星夜相伴",
+  "size": "104x52",
+  "series": "人物",
+  "normal": "./books/010-normal.png",
+  "thumb": "./books/010.webp",
+  "list": "./books/010-list.png"
+ },
+ {
+  "name": "LOAD·运动服",
+  "size": "104x76",
+  "series": "人物",
+  "normal": "./books/011-normal.png",
+  "thumb": "./books/011.webp",
+  "mirror": "./books/011-mirror.png",
+  "list": "./books/011-list.png"
+ },
+ {
+  "name": "LOAD·擦汗",
+  "size": "104x90",
+  "series": "人物",
+  "normal": "./books/012-normal.png",
+  "thumb": "./books/012.webp",
+  "mirror": "./books/012-mirror.png",
+  "list": "./books/012-list.png"
+ },
+ {
+  "name": "LOAD·书库",
+  "size": "104x103",
+  "series": "人物",
+  "normal": "./books/013-normal.png",
+  "thumb": "./books/013.webp",
+  "mirror": "./books/013-mirror.png",
+  "list": "./books/013-list.png"
+ },
+ {
+  "name": "江南雪·复核稿",
+  "size": "104x104",
+  "series": "人物",
+  "normal": "./books/014-normal.png",
+  "thumb": "./books/014.webp",
+  "list": "./books/014-list.png"
+ },
+ {
+  "name": "黑白失序",
+  "size": "104x104",
+  "series": "人物",
+  "normal": "./books/015-normal.png",
+  "thumb": "./books/015.webp",
+  "mirror": "./books/015-mirror.png",
+  "list": "./books/015-list.png"
+ },
+ {
+  "name": "蓝眼猫",
+  "size": "52x52",
+  "series": "动物",
+  "normal": "./books/016-normal.png",
+  "thumb": "./books/016.webp",
+  "mirror": "./books/016-mirror.png",
+  "list": "./books/016-list.png"
+ },
+ {
+  "name": "Gemini",
+  "size": "52x52",
+  "series": "小物",
+  "normal": "./books/017-normal.png",
+  "thumb": "./books/017.webp",
+  "list": "./books/017-list.png"
+ },
+ {
+  "name": "ChatGPT",
+  "size": "52x52",
+  "series": "小物",
+  "normal": "./books/018-normal.png",
+  "thumb": "./books/018.webp",
+  "list": "./books/018-list.png"
+ },
+ {
+  "name": "DeepSeek",
+  "size": "52x52",
+  "series": "小物",
+  "normal": "./books/019-normal.png",
+  "thumb": "./books/019.webp",
+  "list": "./books/019-list.png"
+ },
+ {
+  "name": "圣诞老人冬日壁炉",
+  "size": "104x104",
+  "series": "风物",
+  "normal": "./books/020-normal.png",
+  "thumb": "./books/020.webp",
+  "list": "./books/020-list.png"
+ },
+ {
+  "name": "冬月雪",
+  "size": "208x208",
+  "series": "风物",
+  "normal": "./books/021-normal.png",
+  "thumb": "./books/021.webp",
+  "list": "./books/021-list.png"
+ },
+ {
+  "name": "猫眼蓝眼睛·待确认",
+  "size": "104x104",
+  "series": "动物",
+  "normal": "./books/022-normal.png",
+  "thumb": "./books/022.webp",
+  "list": "./books/022-list.png"
+ },
+ {
+  "name": "狐狸与月亮",
+  "size": "48x48",
+  "series": "动物",
+  "normal": "./books/023-normal.png",
+  "thumb": "./books/023.webp",
+  "list": "./books/023-list.png"
+ },
+ {
+  "name": "月下灵契",
+  "size": "98x104",
+  "series": "风物",
+  "normal": "./books/024-normal.png",
+  "thumb": "./books/024.webp",
+  "list": "./books/024-list.png"
+ },
+ {
+  "name": "初生之境",
+  "size": "52x52",
+  "series": "植物群岛",
+  "normal": "./books/025-normal.png",
+  "thumb": "./books/025.webp",
+  "list": "./books/025-list.png"
+ },
+ {
+  "name": "绯红花屿",
+  "size": "52x52",
+  "series": "植物群岛",
+  "normal": "./books/026-normal.png",
+  "thumb": "./books/026.webp",
+  "list": "./books/026-list.png"
+ },
+ {
+  "name": "鸢尾幽谷",
+  "size": "52x52",
+  "series": "植物群岛",
+  "normal": "./books/027-normal.png",
+  "thumb": "./books/027.webp",
+  "list": "./books/027-list.png"
+ },
+ {
+  "name": "山茶秘境",
+  "size": "52x52",
+  "series": "植物群岛",
+  "normal": "./books/028-normal.png",
+  "thumb": "./books/028.webp",
+  "list": "./books/028-list.png"
+ },
+ {
+  "name": "墨瞳",
+  "size": "104x104",
+  "series": "人物",
+  "normal": "./books/029-normal.png",
+  "thumb": "./books/029.webp",
+  "mirror": "./books/029-mirror.png",
+  "list": "./books/029-list.png"
+ },
+ {
+  "name": "羽间花语·留空",
+  "size": "104x104",
+  "series": "人物",
+  "normal": "./books/030-normal.png",
+  "thumb": "./books/030.webp",
+  "mirror": "./books/030-mirror.png",
+  "list": "./books/030-list.png"
+ },
+ {
+  "name": "羽间花语·全背景",
+  "size": "104x104",
+  "series": "人物",
+  "normal": "./books/031-normal.png",
+  "thumb": "./books/031.webp",
+  "mirror": "./books/031-mirror.png",
+  "list": "./books/031-list.png"
+ },
+ {
+  "name": "韩立",
+  "size": "104x98",
+  "series": "人物",
+  "normal": "./books/032-normal.png",
+  "thumb": "./books/032.webp",
+  "mirror": "./books/032-mirror.png",
+  "list": "./books/032-list.png"
+ },
+ {
+  "name": "玄狐绯花",
+  "size": "104x104",
+  "series": "动物",
+  "normal": "./books/033-normal.png",
+  "thumb": "./books/033.webp",
+  "list": "./books/033-list.png"
+ },
+ {
+  "name": "衔玉白鹿",
+  "size": "74x102",
+  "series": "动物",
+  "normal": "./books/034-normal.png",
+  "thumb": "./books/034.webp",
+  "list": "./books/034-list.png"
+ },
+ {
+  "name": "钻石荷花·翻盖盒",
+  "size": "10 片",
+  "series": "立体拼豆",
+  "normal": "./books/035-normal.png",
+  "thumb": "./books/035.webp",
+  "list": "./books/035-list.png"
+ },
+ {
+  "name": "精灵球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/036-normal.png",
+  "thumb": "./books/036.webp",
+  "list": "./books/036-list.png"
+ },
+ {
+  "name": "超级球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/037-normal.png",
+  "thumb": "./books/037.webp",
+  "list": "./books/037-list.png"
+ },
+ {
+  "name": "高级球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/038-normal.png",
+  "thumb": "./books/038.webp",
+  "list": "./books/038-list.png"
+ },
+ {
+  "name": "大师球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/039-normal.png",
+  "thumb": "./books/039.webp",
+  "list": "./books/039-list.png"
+ },
+ {
+  "name": "纪念球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/040-normal.png",
+  "thumb": "./books/040.webp",
+  "list": "./books/040-list.png"
+ },
+ {
+  "name": "巢穴球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/041-normal.png",
+  "thumb": "./books/041.webp",
+  "list": "./books/041-list.png"
+ },
+ {
+  "name": "豪华球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/042-normal.png",
+  "thumb": "./books/042.webp",
+  "list": "./books/042-list.png"
+ },
+ {
+  "name": "先机球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/043-normal.png",
+  "thumb": "./books/043.webp",
+  "list": "./books/043-list.png"
+ },
+ {
+  "name": "黑暗球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/044-normal.png",
+  "thumb": "./books/044.webp",
+  "list": "./books/044-list.png"
+ },
+ {
+  "name": "速度球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/045-normal.png",
+  "thumb": "./books/045.webp",
+  "list": "./books/045-list.png"
+ },
+ {
+  "name": "等级球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/046-normal.png",
+  "thumb": "./books/046.webp",
+  "list": "./books/046-list.png"
+ },
+ {
+  "name": "甜蜜球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/047-normal.png",
+  "thumb": "./books/047.webp",
+  "list": "./books/047-list.png"
+ },
+ {
+  "name": "究极球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/048-normal.png",
+  "thumb": "./books/048.webp",
+  "list": "./books/048-list.png"
+ },
+ {
+  "name": "狩猎球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/049-normal.png",
+  "thumb": "./books/049.webp",
+  "list": "./books/049-list.png"
+ },
+ {
+  "name": "捕网球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/050-normal.png",
+  "thumb": "./books/050.webp",
+  "list": "./books/050-list.png"
+ },
+ {
+  "name": "潜水球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/051-normal.png",
+  "thumb": "./books/051.webp",
+  "list": "./books/051-list.png"
+ },
+ {
+  "name": "重复球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/052-normal.png",
+  "thumb": "./books/052.webp",
+  "list": "./books/052-list.png"
+ },
+ {
+  "name": "计时球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/053-normal.png",
+  "thumb": "./books/053.webp",
+  "list": "./books/053-list.png"
+ },
+ {
+  "name": "治愈球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/054-normal.png",
+  "thumb": "./books/054.webp",
+  "list": "./books/054-list.png"
+ },
+ {
+  "name": "贵重球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/055-normal.png",
+  "thumb": "./books/055.webp",
+  "list": "./books/055-list.png"
+ },
+ {
+  "name": "诱饵球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/056-normal.png",
+  "thumb": "./books/056.webp",
+  "list": "./books/056-list.png"
+ },
+ {
+  "name": "沉重球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/057-normal.png",
+  "thumb": "./books/057.webp",
+  "list": "./books/057-list.png"
+ },
+ {
+  "name": "友友球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/058-normal.png",
+  "thumb": "./books/058.webp",
+  "list": "./books/058-list.png"
+ },
+ {
+  "name": "月亮球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/059-normal.png",
+  "thumb": "./books/059.webp",
+  "list": "./books/059-list.png"
+ },
+ {
+  "name": "竞赛球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/060-normal.png",
+  "thumb": "./books/060.webp",
+  "list": "./books/060-list.png"
+ },
+ {
+  "name": "公园球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/061-normal.png",
+  "thumb": "./books/061.webp",
+  "list": "./books/061-list.png"
+ },
+ {
+  "name": "梦境球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/062-normal.png",
+  "thumb": "./books/062.webp",
+  "list": "./books/062-list.png"
+ },
+ {
+  "name": "奇异球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/063-normal.png",
+  "thumb": "./books/063.webp",
+  "list": "./books/063-list.png"
+ },
+ {
+  "name": "洗翠精灵球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/064-normal.png",
+  "thumb": "./books/064.webp",
+  "list": "./books/064-list.png"
+ },
+ {
+  "name": "洗翠超级球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/065-normal.png",
+  "thumb": "./books/065.webp",
+  "list": "./books/065-list.png"
+ },
+ {
+  "name": "洗翠高级球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/066-normal.png",
+  "thumb": "./books/066.webp",
+  "list": "./books/066-list.png"
+ },
+ {
+  "name": "飞羽球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/067-normal.png",
+  "thumb": "./books/067.webp",
+  "list": "./books/067-list.png"
+ },
+ {
+  "name": "飞翼球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/068-normal.png",
+  "thumb": "./books/068.webp",
+  "list": "./books/068-list.png"
+ },
+ {
+  "name": "飞梭球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/069-normal.png",
+  "thumb": "./books/069.webp",
+  "list": "./books/069-list.png"
+ },
+ {
+  "name": "洗翠沉重球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/070-normal.png",
+  "thumb": "./books/070.webp",
+  "list": "./books/070-list.png"
+ },
+ {
+  "name": "铅重球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/071-normal.png",
+  "thumb": "./books/071.webp",
+  "list": "./books/071-list.png"
+ },
+ {
+  "name": "巨重球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/072-normal.png",
+  "thumb": "./books/072.webp",
+  "list": "./books/072-list.png"
+ },
+ {
+  "name": "起源球",
+  "size": "38x23",
+  "series": "迷你立体球",
+  "normal": "./books/073-normal.png",
+  "thumb": "./books/073.webp",
+  "list": "./books/073-list.png"
+ },
+ {
+  "name": "3D 盆景树",
+  "size": "9 色参考",
+  "series": "立体拼豆",
+  "list": "./books/074-list.png",
+  "thumb": "./books/074.webp"
+ }
+]

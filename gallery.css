@@ -1,0 +1,49 @@
+*{box-sizing:border-box}
+:root{--base:#182e31;--muted:#52645c;--rust:#91432e;--paper:#f7f5ed;--line:#17282030;--serif:'Songti SC',SimSun,serif;color:var(--base);background:var(--paper);font:15px/1.55 'Microsoft YaHei',sans-serif}
+[hidden]{display:none!important}
+body,p,h1,h2{margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer}
+button{border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 0;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+label{display:block}
+input,select{background:#fffef9;color:inherit;min-width:0;font:inherit;padding:8px 12px;border:1px solid var(--line)}
+input[type=range]{width:100%}
+.primary,.line{padding:9px 18px;border-radius:3px}
+.primary{background:#183b39;color:#fff6e9}
+.line{border:1px solid var(--line)}
+dialog{border:0;color:inherit;padding:27px;max-height:93dvh;width:min(515px,94vw);background:var(--paper)}
+dialog::backdrop{background:#081f20cc}
+h1,h2,header b{font-family:var(--serif)}
+.wrap{margin:auto;width:min(1320px,92%)}
+header{border-bottom:1px solid var(--line)}
+header .wrap,.mast,.meta,.filters,.links{display:flex;align-items:center;gap:15px}
+header .wrap{height:76px}
+header b{font-size:21px;letter-spacing:.15em}
+#go{margin-left:auto}
+.mast,.meta{justify-content:space-between}
+.mast{padding:38px 0 26px;align-items:end;flex-wrap:wrap}
+#notice:not(:empty){margin-top:1.5em}
+h1{font-size:36px;letter-spacing:.12em}
+small,.mast p,footer{color:var(--muted)}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(285px,100%),1fr));gap:34px 22px}
+.peek{background:#ece7db;display:block;aspect-ratio:1.1;overflow:hidden}
+.peek img{width:100%;height:100%;object-fit:contain;display:block;transition:transform .28s}
+.peek:hover img{transform:scale(1.035)}
+.meta{padding:13px 0 4px}
+.meta h2{font-size:20px;font-weight:600}
+.meta small,.filters small{white-space:nowrap}
+.links{gap:18px;color:var(--rust);font-size:14px}
+.links a{padding:10px 0}
+.links a:hover{text-decoration:underline}
+footer{padding:26px 0;margin-top:44px;border-top:1px solid var(--line);font-size:13px}
+@media(max-width:610px){
+ .filters{width:100%;gap:6px;font-size:14px}
+ .filters input{width:0;flex:1}
+ .filters select{max-width:130px}
+ .mast{padding:20px 0 18px}
+ header .wrap{height:61px;gap:8px}
+ header .wrap img{width:65px;height:auto}
+ header b{font-size:18px}
+ .meta{padding:7px 0 0}
+ #shelf{row-gap:20px}
+}

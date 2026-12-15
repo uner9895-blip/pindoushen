@@ -1,0 +1,267 @@
+body:has(#maker[open]){overflow:hidden}
+#maker{position:fixed;inset:0;margin:0;padding:0;width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;overflow:auto;background:#f8f6ef;font-size:14px}
+#maker[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#maker button{min-height:36px;font-size:14px}
+#maker h2{font-size:24px;margin:0;white-space:nowrap}
+#maker input,#maker select{padding:6px 9px;margin:0;background:#fffef9;border:1px solid #233c3e42;min-width:0;border-radius:3px}
+#maker input[type=checkbox],#maker input[type=range]{accent-color:#954629;background:transparent;cursor:pointer;padding:0}
+#maker input[type=checkbox]{width:15px;height:15px}
+#maker label{display:flex;gap:6px;align-items:center;white-space:nowrap}
+#maker p{font-size:13px;line-height:1.7;color:#566863}
+#maker button:focus-visible,#maker input:focus-visible{outline:2px solid #bb6833;outline-offset:1px}
+#maker .primary[disabled]{opacity:.52}
+.mk-head,.mk-caption,.mk-actions,.mk-dim,.mk-tools,.mk-view,.mk-readout,.mk-seg,.mk-brush{display:flex;align-items:center;gap:12px}
+.mk-head{background:#183638;color:#fff9eb;gap:18px;padding:10px 22px}
+.mk-head #mk-back{color:#f7e4c6;padding-right:16px;border-right:1px solid #ffffff45}
+.mk-head .mk-private{color:#d7ddd5;font-size:13px}
+.mk-actions{gap:20px;flex-wrap:wrap}
+.mk-head .mk-actions{margin-left:auto}
+.mk-head .line{color:#fff6df;border:1px solid #cba97e;padding:6px 13px}
+.mk-head .primary{background:#f4d49e;color:#342314;padding:7px 17px}
+.mk-head button:hover{color:#ffdb93}
+.mk-head .primary:hover{background:#fff4cf;color:#39291e}
+.mk-body{display:grid;grid-template-columns:clamp(224px,18vw,286px) minmax(0,1fr) clamp(243px,19vw,320px);min-height:0}
+.mk-side,.mk-in{padding:16px 18px;overflow:auto}
+.mk-in{border-right:1px solid var(--line)}
+.mk-caption,.mk-readout{justify-content:space-between}
+.mk-caption b{font-size:16px;font-weight:600}
+.mk-caption button{color:var(--rust)}
+#mk-origin{display:block;width:100%;height:clamp(128px,22vh,245px);margin:6px 0 14px;background:#e6e4da;touch-action:none;cursor:move}
+.mk-name{margin-bottom:16px}
+.mk-name input{margin-left:6px!important}
+#mk-parameters{border-top:1px solid var(--line);padding:12px 0}
+.mk-dim{gap:8px;margin:10px 0}
+.mk-dim input{text-align:center;width:40%}
+.mk-seg{gap:2px;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.mk-seg button{flex:1;white-space:nowrap}
+#maker .mk-range{display:grid;grid-template-columns:58px 1fr 36px;gap:9px;margin:16px 0}
+.mk-range output{text-align:right;font-variant-numeric:tabular-nums;color:var(--rust)}
+.mk-note{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
+.mk-desk{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;min-height:0;min-width:0}
+.mk-tools,.mk-view{padding:8px 14px;gap:6px;flex-wrap:wrap}
+.mk-tools button,.mk-view button{padding:4px 10px;border-radius:3px}
+#maker [aria-pressed=true]{background:#254644;color:#fff6db}
+#maker .mk-seg [aria-pressed=false]:hover,#maker .mk-tools button:not([aria-pressed=true]):enabled:hover,#maker .mk-view button:hover{background:#e7dfd1;color:#702e1e}
+#mk-undo,#mk-out{margin-left:auto}
+.mk-viewport{position:relative;background:#e2e6df;box-shadow:inset 0 0 0 1px #27444312;min-height:0;overflow:hidden}
+#mk-board{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none;outline:0}
+#mk-board.move{cursor:grab}
+#mk-tip:not(:empty){position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;color:#fffaf0;background:#163536f7;padding:8px 16px;border-radius:3px;pointer-events:none}
+.mk-lens{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mk-view{gap:12px;padding:6px 16px}
+#mk-blend{margin-left:5px}
+#mk-alpha{width:clamp(55px,8vw,130px)}
+#mk-blend output{width:35px}
+.mk-readout{padding:10px 16px;color:#435854;background:#ecebe1;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+#mk-cell{font-weight:600;color:var(--base)}
+.mk-side{display:flex;flex-direction:column;gap:12px;border-left:1px solid var(--line);min-height:0}
+.mk-side>*{flex-shrink:0}
+.mk-brush{font-size:13px;line-height:1.4;color:var(--muted)}
+#mk-swatch{width:46px;height:46px;border:1px solid var(--line);border-radius:3px}
+#mk-selected{display:block;font:600 20px/1.3 system-ui;color:var(--base)}
+#mk-chip{margin-left:auto;text-align:right}
+#mk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));grid-auto-rows:max-content;align-content:start;min-height:92px;flex:1;gap:10px 6px;overflow:auto;padding:4px}
+#maker #mk-list button{display:grid;grid-template-columns:100%;justify-content:stretch;gap:2px;padding:0;color:#394e4b;background:none;min-width:0;font-size:12px;line-height:1.35}
+#maker #mk-list i{display:flex;justify-content:center;align-items:center;height:32px;font:600 14px system-ui;border-radius:3px;border:1px solid #1125201c}
+#mk-list button[aria-pressed=true] i{outline:2px solid #aa4e2a;outline-offset:2px}
+#mk-list button:hover i{outline:2px solid var(--base);outline-offset:1px}
+#mk-list p{grid-column:1/-1}
+#mk-swap label{margin-top:20px}
+#mk-swap p{color:var(--rust);margin:16px 0}
+#mk-swap .mk-actions{justify-content:flex-end}
+#mk-review{width:min(97vw,1060px);padding:14px 24px;max-height:95dvh}
+#mk-review[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:7px}
+#mk-progress{color:var(--rust)!important}
+.mk-scroll{overflow:auto;background:#dfded6;max-height:53dvh;text-align:center}
+#mk-sheet{display:block;margin:auto;max-width:100%;max-height:52dvh;cursor:zoom-in}
+#mk-sheet.big{max-width:none;max-height:none;cursor:zoom-out}
+#mk-receipt .mk-actions{gap:10px;margin:5px 0}
+#mk-receipt .primary{margin:8px 0}
+#maker #mk-verify{white-space:normal}
+@media(max-width:1080px){
+ .mk-body{grid-template-columns:196px minmax(0,1fr) 214px}
+ .mk-in,.mk-side{padding:12px}
+ .mk-tools,.mk-view{gap:3px;padding:6px 8px}
+ .mk-tools button,.mk-view button{padding:4px 6px}
+ .mk-head{padding:10px 14px;gap:12px}
+ .mk-readout{font-size:13px}
+ #mk-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Workbench tools. The drawing surface and bead swatches retain their actual colours. */
+#maker{--panel:#f7f6ef;--ink:#183d3d;--quiet:#546860;--tint:#e8ede7;--edge:#173a392b;--field:#fffefa;--active:#1e504c;--signal:#964426;color:var(--ink);background:var(--panel);border:0}
+#maker.night{--panel:#14292c;--ink:#f1eee2;--quiet:#c4cecc;--tint:#20393d;--edge:#b9e3db44;--field:#193336;--active:#83522c;--signal:#ffc184;--line:var(--edge);--base:var(--ink);--muted:var(--quiet);--rust:var(--signal);color-scheme:dark}
+#maker.night .mk-viewport{background:#324347}
+#maker :is(input,select):not([type=checkbox],[type=range]){color:var(--ink);background:var(--field);border-color:var(--edge)}
+#maker dialog{color:var(--ink);background:var(--panel)}
+#maker dialog .primary{background:var(--active);color:#fff}
+#maker dialog .line{color:var(--ink);border-color:var(--edge)}
+#maker .mk-actions{gap:14px}
+#maker .mk-actions button{white-space:nowrap}
+#maker .mk-head{background:#113639;color:#fff7e7;box-shadow:inset 0 -1px #d8bb815e;padding:10px 20px;gap:16px}
+#maker .mk-head h2{font-weight:600;font-size:22px;letter-spacing:.1em}
+#maker .mk-head #mk-back{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600}
+.mk-head #mk-back img{width:68px;height:30px;object-fit:contain}
+#maker .mk-head button{min-height:38px}
+#maker .mk-head .primary{background:#f4d599;color:#382610}
+#maker .mk-in,#maker .mk-side{padding:15px;text-align:left;scrollbar-width:thin;scrollbar-color:#98784c70 transparent}
+#maker .mk-side{gap:10px}
+#maker .mk-name{margin:6px 0 8px}
+#maker .mk-caption button{color:var(--signal)}
+#maker #mk-origin{height:clamp(116px,21vh,210px);border-radius:4px}
+#maker :is(p,.mk-readout,.mk-brush){color:var(--quiet)}
+#maker .mk-brush{gap:9px}
+#maker #mk-chip{max-width:96px;text-align:right;font-size:12px}
+#maker #mk-speed{width:70px}
+#maker #mk-list,#mk-strip{scrollbar-width:thin;scrollbar-color:#98784c85 transparent}
+#maker .mk-range{grid-template-columns:16px 56px minmax(35px,1fr) 40px;gap:5px;margin:13px 0;font-size:13px}
+#maker .mk-range:not(:has(input[type=checkbox])){grid-template-columns:77px 1fr 40px}
+#maker input[type=range]{accent-color:var(--signal);min-width:0;width:100%;height:22px}
+#maker input[type=checkbox]{accent-color:#206359;flex-shrink:0}
+#maker #mk-parameters{padding:9px 0}
+#maker .mk-presets button{min-width:0;font-size:13px}
+#maker #mk-list{grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;padding:4px 6px;min-height:128px}
+#maker #mk-list button{color:var(--quiet);font-size:11px;min-height:48px}
+#maker #mk-list strong{grid-column:1/-1;font-weight:600;font-size:12px;letter-spacing:.06em;padding:4px 0}
+#maker .mk-search{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:8px}
+#maker .mk-search :is(input,select){width:100%;font-size:13px;padding:8px}
+#maker .mk-library button{flex:auto;font-size:13px;padding:4px}
+#mk-groups{display:flex;flex-wrap:wrap;gap:4px}
+#mk-groups:empty{display:none}
+#maker #mk-groups button{padding:3px 8px;font-size:12px;background:var(--tint);border-radius:3px;min-height:28px}
+#maker #mk-groups button[aria-pressed=true],#maker [aria-pressed=true]{background:var(--active);color:#fff9e7}
+#maker .mk-desk{grid-template-rows:auto minmax(0,1fr) auto auto auto}
+#maker .mk-tools{padding:8px 12px;gap:3px}
+#maker .mk-tools button{min-height:34px;padding:4px 9px;font-size:13px;gap:5px;white-space:nowrap}
+#maker .mk-tools svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#maker .mk-tools label{font-size:13px;margin:0 4px}
+#maker #mk-width{width:63px;padding:4px}
+#maker .mk-tools #mk-ink{font-weight:600;border:1px solid var(--edge);padding:3px 7px;min-width:39px}
+#maker .mk-view{gap:10px;font-size:13px}
+#maker .mk-view button{padding:4px 7px}
+#maker #mk-alpha{width:clamp(50px,6vw,105px)}
+#maker #mk-blend output{font-size:12px}
+#maker #mk-rate{font-variant-numeric:tabular-nums;color:var(--quiet);min-width:38px}
+#maker .mk-readout{background:var(--tint);padding:6px 14px;font-size:13px;gap:3px}
+#maker #mk-tip{z-index:2}
+#maker .mk-ribbon{display:flex;align-items:center;gap:10px;min-width:0;padding:3px 10px}
+#mk-strip{flex:1;min-width:0;display:flex;gap:5px;overflow:auto;align-items:center;padding:5px 3px;white-space:nowrap;min-height:53px;font-size:13px}
+#maker #mk-strip button{display:flex;flex-direction:column;gap:2px;flex-shrink:0;min-width:38px;padding:0;font:11px/1.25 system-ui;background:none;color:var(--ink)}
+#maker #mk-strip i{width:100%;font:600 12px/25px system-ui;border:1px solid var(--edge);border-radius:3px}
+#mk-strip button:is(:hover,[aria-pressed=true]) i{outline:2px solid var(--signal);outline-offset:1px}
+#mk-remove{color:var(--signal);font-size:13px!important;padding:4px 8px}
+#maker #mk-remove[aria-pressed=true]{background:#9e3829}
+#mk-board.delete{cursor:not-allowed}
+#maker .mk-mobile{display:none}
+#maker :is(#mk-guide,#mk-start) p{margin:13px 0}
+#maker #mk-start .mk-dim label{flex:1}
+#maker #mk-start input{width:100%}
+#maker #mk-start .mk-actions{justify-content:end}
+#maker #mk-start .mk-seg button{font-size:13px}
+#maker #mk-review{grid-template-rows:auto auto minmax(60px,1fr) auto;overflow:auto}
+#maker #mk-review:not([open]){display:none}
+#maker #mk-receipt .mk-actions{flex-wrap:wrap;gap:6px}
+#maker #mk-receipt button{font-size:14px;padding:7px 13px}
+#maker #mk-receipt p{margin-top:5px}
+#maker .mk-name input{width:0;flex:1}
+#maker button:not(.primary):not(:disabled):hover{filter:brightness(.93)}
+#maker.night button:not(.primary):not([aria-pressed=true]):hover{color:#dfb882}
+@media(min-width:881px) and (min-height:521px){
+ #maker.quiet .mk-side{display:none}
+ #maker.quiet .mk-body{grid-template-columns:clamp(224px,18vw,286px) minmax(0,1fr)}
+}
+@media(max-width:1380px){
+ #maker .mk-tools svg{display:none}
+ #maker .mk-tools button{padding:4px 7px}
+ #maker .mk-view{gap:5px}
+}
+@media(max-width:1120px){
+ #maker .mk-body{grid-template-columns:208px minmax(0,1fr) 221px}
+ #maker .mk-in,#maker .mk-side{padding:10px}
+ #maker .mk-head .mk-private{display:none}
+ #maker .mk-head,#maker .mk-actions{gap:9px}
+ #maker .mk-range{grid-template-columns:16px 53px minmax(26px,1fr) 31px;gap:3px}
+ #maker .mk-tools{padding:4px}
+ #maker .mk-view button{font-size:13px}
+}
+@media(max-width:880px),(max-height:520px){
+ #maker[open]{display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+ #maker .mk-head{padding:6px 10px;gap:4px 12px;flex-wrap:wrap}
+ #maker .mk-head h2{font-size:17px}
+ #maker .mk-head button{font-size:13px;min-height:32px}
+ #maker .mk-head .mk-actions{display:contents}
+ #maker .mk-head :is(#mk-import,#mk-proof){padding:4px 9px}
+ #maker .mk-head #mk-import{margin-left:auto}
+ #maker .mk-head #mk-proof{order:1}
+ #maker .mk-head :is(#mk-new,#mk-save,#mk-open,#mk-theme,#mk-help){order:2;flex:1}
+ #maker .mk-body{display:block;position:relative;min-width:0}
+ #maker .mk-desk{height:100%;min-height:0}
+ #maker .mk-tools{flex-wrap:nowrap;overflow-x:auto;padding:5px 8px;gap:3px;scrollbar-width:thin}
+ #maker .mk-tools button{font-size:13px;flex-shrink:0;min-height:37px;padding:5px 9px}
+ #maker .mk-tools label{flex-shrink:0}
+ #maker .mk-view{gap:5px;padding:3px 8px}
+ #maker .mk-view button{min-height:32px}
+ #maker .mk-view #mk-blend{order:2;margin-left:0;flex:1}
+ #maker #mk-alpha{flex:1;max-width:130px}
+ #maker #mk-collapse{display:none}
+ #maker .mk-readout{font-size:12px;padding:4px 9px}
+ #maker .mk-mobile{display:inline-flex;color:var(--signal)}
+ #maker #mk-adjust{border-right:1px solid var(--edge)}
+ #maker .mk-dismiss{position:sticky;top:0;align-self:stretch;background:var(--panel);z-index:2;justify-content:end}
+ #maker :is(.mk-side,.mk-in){display:none;position:absolute;inset:0;z-index:4;background:var(--panel);padding:4px 14px 14px;height:100%;overflow:auto}
+ #maker[data-panel="colors"] .mk-side{display:flex}
+ #maker[data-panel="photo"] .mk-in{display:block}
+ #maker .mk-caption button{font-size:15px}
+ #maker #mk-list{grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}
+ #maker #mk-list button{min-height:51px}
+ #maker .mk-tools #mk-ink{min-width:64px}
+ #mk-ink::before{content:'色盘 '}
+ #maker .mk-ribbon{gap:4px;padding:3px 6px max(3px,env(safe-area-inset-bottom))}
+ #maker #mk-receipt button{font-size:13px;padding:5px 8px}
+ #maker .mk-head #mk-back img{display:none}
+ #maker #mk-origin{height:25dvh}
+ #maker #mk-guide{padding:18px}
+}
+@media(max-width:535px){
+ #maker .mk-head{gap:3px 7px}
+ #maker .mk-head h2{display:none}
+ #maker .mk-head #mk-back{padding-right:10px}
+ #maker .mk-head #mk-import{margin-left:auto}
+ #maker .mk-head #mk-proof::after{content:'';display:none}
+ #maker .mk-head::after{content:'';width:100%;order:1;height:0}
+ #maker .mk-head button{font-size:13px}
+ #maker .mk-view{gap:3px}
+ #maker .mk-view #mk-blend{flex:1 0 100%;gap:7px}
+ #maker .mk-tools{padding-right:16px}
+ #maker .mk-view #mk-out{margin-left:auto}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #maker .mk-head h2,#maker .mk-ribbon,#maker .mk-head #mk-theme{display:none}
+ #maker .mk-head{flex-wrap:nowrap}
+ #maker .mk-view{flex-wrap:nowrap}
+ #maker .mk-view #mk-blend{max-width:220px}
+ #maker .mk-desk{grid-template-rows:auto minmax(0,1fr) auto auto}
+ #maker .mk-tools button{min-height:31px}
+}
+
+#maker label{margin:0}
+#maker .mk-range{margin:14px 0}
+#maker .mk-seg.mk-library{gap:0}
+#maker #mk-board{user-select:none;-webkit-touch-callout:none}
+#maker input[type=checkbox]{margin:0}
+@media(max-width:880px),(max-height:520px){
+ #maker #mk-review{padding:10px}
+ #maker .mk-tools{overscroll-behavior-inline:contain}
+ #maker .mk-actions{margin:0}
+ #maker .mk-viewport{isolation:isolate}
+ #maker #mk-undo{margin:0}
+}
+@media(max-width:535px){
+ #maker .mk-head :is(#mk-undo,#mk-redo){width:32px;height:34px;color:#ffefd4;font-size:0;line-height:1;background:#ffffff12}
+ #maker .mk-head #mk-undo::before{content:"↶";font-size:21px}
+ #maker .mk-head #mk-redo::before{content:"↷";font-size:21px}
+ #maker .mk-head #mk-back{padding-right:5px;font-size:14px}
+ #maker .mk-head :is(#mk-import,#mk-proof){padding:4px 6px}
+ #maker .mk-readout{font-size:11px}
+ #maker .mk-head{gap:3px 5px}
+ #maker .mk-tools{scroll-padding-inline:8px}
+}
