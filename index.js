@@ -1,5 +1,5 @@
 import {setupCoach} from './coach.js?g2'
-import {createDesk} from './creator.js?g2'
+import {createDesk} from './creator.js?g3'
 import {describeDrawing} from './delivery.js'
 import {paint} from './paint.js'
 

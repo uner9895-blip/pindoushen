@@ -396,10 +396,11 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,water
     }
     c.restore()
     if(axes){
-      c.font='12px Arial'
+      // restore() also restores the canvas text anchor. Centre all four rulers explicitly.
+      c.font='12px Arial';c.textAlign='center';c.textBaseline='middle'
       const gap=d>=25?1:d>=6?5:d>=3?10:26
       const top=clamp(y-13,9,h-9),bottom=clamp(y+d*p.h+13,9,h-9)
-      const left=clamp(x-16,15,w-15),right=clamp(x+d*p.w+17,14,w-14)
+      const left=clamp(x-16,15,w-15),right=clamp(x+d*p.w+16,15,w-15)
       const axis=(n,xx,yy)=>{
         if(xx<5||xx>w-5||yy<6||yy>h-6)return
         c.fillStyle='#eef0e8f2';c.fillRect(xx-12,yy-8,24,16)
