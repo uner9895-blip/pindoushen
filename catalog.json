@@ -79,14 +79,6 @@
   "list": "./books/009-list.png"
  },
  {
-  "name": "星夜相伴",
-  "size": "104x52",
-  "series": "人物",
-  "normal": "./books/010-normal.png",
-  "thumb": "./books/010.webp",
-  "list": "./books/010-list.png"
- },
- {
   "name": "LOAD·运动服",
   "size": "104x76",
   "series": "人物",
