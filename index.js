@@ -1,7 +1,7 @@
 import {valley} from './valley.js?g4'
-import {ribbon} from './ribbon.js?g5'
-import {setupCoach} from './coach.js?g4'
-import {createDesk} from './creator.js?g5'
+import {ribbon} from './ribbon.js?g6'
+import {setupCoach} from './coach.js?g6'
+import {createDesk} from './creator.js?g6'
 import {describeDrawing} from './delivery.js'
 import {paint} from './paint.js?g4'
 

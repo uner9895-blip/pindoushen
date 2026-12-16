@@ -1,13 +1,14 @@
 export function assert(ok, msg) { if (!ok) throw Error(msg) }
-export function size(w,h) {
-  assert([w,h].every(n=>Number.isInteger(n)&&n>=1&&n<=256),'宽高须为 1–256 的整数')
+export function size(w,h,options) {
+  const limit=options?.mural===true?1040:256
+  assert([w,h].every(n=>Number.isInteger(n)&&n>=1&&n<=limit),'宽高须为 1–'+limit+' 的整数')
 }
 export const identity = c => JSON.stringify([c.paletteId,c.version,c.code])
 export function temp(hex) {
   return {paletteId:'@screen',version:'1',code:hex.toUpperCase(),previewHEX:hex.toUpperCase(),name:'屏幕色',brand:'',series:'',diameter:'',source:'',verification:'unverified',available:false}
 }
-export function fresh(w=48,h=32) {
-  size(w,h)
+export function fresh(w=48,h=32,options) {
+  size(w,h,options)
   return {format:'bead-grid/1',w,h,matrix:Array.from({length:h},()=>Array(w).fill(null)),palette:['#E9A169','#64BCAA','#A699DE','#D85B75','#F8EBCF','#354057'].map(temp),locks:[],undo:[],redo:[],tool:'画笔',selected:0,reference:'',candidate:''}
 }
 export function csv(rows) {return rows.map(row=>row.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')).join('\r\n')}
@@ -42,8 +43,8 @@ export function checkColor(c){
   if(c.verification==='verified')assert(beadCode(c),'已核验项须有真实来源、系列、豆径与字母数字色号')
   return c
 }
-export function validate(p){
-  assert(p?.format==='bead-grid/1','工程版本不支持');size(p.w,p.h)
+export function validate(p,options){
+  assert(p?.format==='bead-grid/1','工程版本不支持');size(p.w,p.h,options)
   p.palette.forEach(checkColor)
   assert(new Set(p.palette.map(identity)).size===p.palette.length,'重复色卡键')
   let valid=v=>v===null||Number.isInteger(v)&&v>=0&&v<p.palette.length

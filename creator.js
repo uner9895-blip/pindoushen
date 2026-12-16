@@ -1,10 +1,40 @@
-import {fresh,validate,stats,stroke,replay,labelInk} from './model.js'
-import {photoCrop,photoGrid,photoCandidate} from './photo.js'
+import {fresh,validate,stats,stroke,replay as replayArray,labelInk} from './model.js?g6'
+import {photoCrop,photoGrid,photoCandidate} from './photo.js?g6'
 import {listImage,a4Image} from './delivery.js'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
-const validSide=n=>Number.isInteger(n)&&n>=1&&n<=208
 const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+
+// Each mural edit stores a flat position and two 16-bit indices (65535 = empty).
+// Keep blocks out of the draft format, and budget history by bytes as well as steps.
+class Strokes {
+  length=0
+  blocks=[]
+  push([at,was,next]){
+    const i=this.length++,slot=i%4096
+    if(!slot)this.blocks.push(new Uint32Array(8192))
+    const block=this.blocks[i>>>12]
+    block[slot*2]=at;block[slot*2+1]=((was??65535)<<16)|(next??65535)
+  }
+  apply(p,forward){
+    for(let k=0;k<this.length;k++){
+      const i=forward?k:this.length-1-k,b=this.blocks[i>>>12],j=(i%4096)*2
+      const at=b[j],id=forward?b[j+1]&65535:b[j+1]>>>16
+      p.matrix[Math.floor(at/p.w)][at%p.w]=id===65535?null:id
+    }
+  }
+}
+function trimHistory(stack){
+  let bytes=0
+  for(let i=stack.length-1;i>=0;i--){
+    const action=stack[i]
+    if(action.before){
+      const {w,h}=action.before.p
+      bytes+=w*h*(action.before.autoGrid?16:8)
+    }else bytes+=action.blocks?action.blocks.length*32768:action.length*96
+    if(bytes>64*1024**2||stack.length-i>80){stack.splice(0,Math.min(i+1,stack.length-1));break}
+  }
+}
 
 export async function createDesk({html,colors,fingerprint,publicSite=false,studio,watermark='/brand.png'},call,stage){
   const desk=document.createElement('dialog')
@@ -19,11 +49,32 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     desk.querySelector('.mk-private').textContent='拼豆神 · 免费制图'
     $('receipt').querySelector('p').textContent='导出自带夜跃水印。含作品文字请只用正向。照片与草稿留在你的设备上。'
   }
+  const limits={mural:!!studio&&publicSite}
+  const maxSide=limits.mural?1040:208
+  const validSide=n=>Number.isInteger(n)&&n>=1&&n<=maxSide
+  const large=()=>limits.mural&&p&&Math.max(p.w,p.h)>208
+  if(limits.mural){
+    for(const key of ['cols','rows','w','h'])$(key).max=maxSide
+    for(const [key,box] of [['square',$('start').querySelector('.mk-seg')],['size',desk.querySelector('.mk-presets')]]){
+      for(const n of [312,416,520,780,maxSide]){
+        const b=document.createElement('button')
+        b.type='button';b.dataset[key]=n;b.textContent=n;b.title=(n/52)+' 块 52 格底板'
+        box.append(b)
+      }
+    }
+    $('start').querySelector('p').textContent='每边 1–1040 格。超过 208 格按 52 格底板分页，可逐块精修。'
+  }
   const base=colors.filter(c=>c.membership==='CORE221')
   const palette=base.concat(colors.filter(c=>c.membership!=='CORE221'))
   const keys=new Map(palette.map((c,i)=>[c.code,i]))
   const inks=palette.map(c=>labelInk(c.previewHEX))
   const nameOf=id=>id===null?'空位':palette[id].code
+  const edits=()=>large()?new Strokes():[]
+  const replay=(p,op,forward)=>{
+    miniature=null
+    if(op instanceof Strokes)op.apply(p,forward)
+    else replayArray(p,op,forward)
+  }
   const currentRows=()=>p.matrix.map(row=>row.map(i=>i===null?null:nameOf(i)))
   const settings=['w','h','limit','clean','scale']
   // Geometry revisions live in the view, never in the saved bead-grid record.
@@ -38,7 +89,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
   }
   function changed(before){
     past.push({before,after:snapshot()});future=[]
-    if(past.length>80)past.shift()
+    trimHistory(past)
     dirty=true;summarize();queueDraw()
   }
   function recall(frame){
@@ -126,7 +177,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     return {width:a.width*win.width,height:a.height*win.height,x:a.x*win.width+win.x,y:a.y*win.height+win.y}
   }
   function longest(n){
-    const dims=$('lock').checked?photoGrid(referenceWindow||image,n):{w:n,h:n}
+    const dims=$('lock').checked?photoGrid(referenceWindow||image,n,limits):{w:n,h:n}
     $('w').value=dims.w;$('h').value=dims.h
   }
   function normalizedReference(){
@@ -160,12 +211,58 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     c.drawImage(image,a.x,a.y,a.width,a.height,0,0,w,h)
     return c.getImageData(0,0,w,h)
   }
+  let conversion=null
+  function wallCandidate(w,h,area){
+    finish()
+    const k=198/Math.max(w,h),source=sample(w,h,area)
+    const thumbnail=sample(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k)),area)
+    const budget=$('use-limit').checked?num('limit'):base.length,speckles=$('use-clean').checked?num('clean')/100:0
+    const box=document.createElement('dialog')
+    box.className='wallBusy'
+    box.innerHTML='<strong>正在为整墙配色</strong><p></p><progress></progress><button>取消，保留原画稿</button>'
+    const progress=box.querySelector('progress')
+    box.querySelector('p').textContent=w+' × '+h+' 格 · 照片留在本机'
+    const worker=new Worker(new URL('./wall-worker.js',import.meta.url),{type:'module'})
+    conversion=box
+    function stop(error){
+      if(conversion!==box)return
+      conversion=null
+      worker.terminate();box.close();box.remove()
+      if(error){restore();inform(error)}
+    }
+    box.querySelector('button').onclick=()=>stop('已取消配色，原画稿未动')
+    box.onclose=()=>stop('已取消配色，原画稿未动')
+    worker.onerror=e=>{e.preventDefault();stop('配色组件无法打开，请刷新网页重试。原画稿未动')}
+    worker.onmessage=({data})=>{
+      if(!box.open||!desk.open||conversion!==box)return
+      if(data.error)return stop(data.error)
+      if(!data.ids){progress.max=data.total;progress.value=data.done;return}
+      try{
+        const project=fresh(w,h,limits)
+        project.photoCandidate={state:'unreviewed',source:'photo',crop:area,budget,speckles}
+        project.selected=data.first
+        for(let y=0,at=0;y<h;y++)for(let x=0;x<w;x++){
+          const key=data.ids[at++];project.matrix[y][x]=key?key-1:null
+        }
+        stop();acceptCandidate(w,h,area,{project});dirty=true
+      }catch(e){stop(e.message);inform(e.message)}
+    }
+    try{
+      desk.append(box);box.showModal()
+      worker.postMessage({source,thumbnail,palette:base,budget,speckles},[source.data.buffer,thumbnail.data.buffer])
+    }catch(e){stop(e.message);return false}
+    return true
+  }
   function rebuild(){
     const w=num('w'),h=num('h')
-    if(!validSide(w)||!validSide(h))throw Error('宽高须为 1 至 208 的整数')
+    if(!validSide(w)||!validSide(h))throw Error('宽高须为 1 至 '+maxSide+' 的整数')
     const area=crop()
+    if(limits.mural&&Math.max(w,h)>208)return wallCandidate(w,h,area)
     const candidate=photoCandidate(sample(w,h,area),base,{budget:$('use-limit').checked?num('limit'):base.length,speckles:$('use-clean').checked?num('clean')/100:0,
       detailSamples:sample(w*3,h*3,area),crop:area,paletteLabel:'PDS-1.0'})
+    acceptCandidate(w,h,area,candidate)
+  }
+  function acceptCandidate(w,h,area,candidate){
     const brush=p?.selected
     const same=p&&p.w===w&&p.h===h
     const before=studio&&p?snapshot():null
@@ -177,7 +274,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     const raw=studio?next.matrix.map(row=>row.slice()):null
     let outside=0,merged=0
     if(before&&retouched&&autoGrid){
-      const prev=p.photoCandidate.crop,seen=new Set()
+      const prev=p.photoCandidate.crop,seen=new Uint8Array(w*h)
       for(let y=0;y<h;y++)for(let x=0;x<w;x++){
         const i=Math.floor((area.x+(x+.5)*area.width/w-prev.x)*p.w/prev.width)
         const j=Math.floor((area.y+(y+.5)*area.height/h-prev.y)*p.h/prev.height)
@@ -188,8 +285,8 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
         const x=Math.floor((prev.x+(i+.5)*prev.width/p.w-area.x)*w/area.width)
         const y=Math.floor((prev.y+(j+.5)*prev.height/p.h-area.y)*h/area.height)
         if(x<0||x>=w||y<0||y>=h){outside++;continue}
-        if(seen.has(y*w+x))merged++
-        seen.add(y*w+x);next.matrix[y][x]=p.matrix[j][i]
+        if(seen[y*w+x])merged++
+        seen[y*w+x]=1;next.matrix[y][x]=p.matrix[j][i]
       }
     }
     p=next;autoGrid=raw
@@ -209,9 +306,11 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     syncLabels();drawReference();summarize();queueDraw()
   }
   function flush(){
+    if(conversion)return true
     if(!timer)return
     clearTimeout(timer);timer=0
-    try{rebuild();dirty=true}
+    if(!desk.open){restore();return}
+    try{if(rebuild())return true;dirty=true}
     catch(e){restore();inform(e.message)}
   }
   function requestBuild(){
@@ -224,12 +323,12 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     clearTimeout(timer);timer=setTimeout(flush,110)
   }
   for(const id of ['w','h'])$(id).onchange=()=>{
-    if(!validSide(num(id))){restore();inform('每边请输入 1 至 208 的整数');return}
+    if(!validSide(num(id))){restore();inform('每边请输入 1 至 '+maxSide+' 的整数');return}
     if($('lock').checked){
       const src=referenceWindow||image
       const scale=id==='w'?src.height/src.width:src.width/src.height
       const other=Math.max(1,Math.round(num(id)*scale))
-      if(other>208){restore();inform('保持原比例时较长边不能超过 208 格');return}
+      if(other>maxSide){restore();inform('原比例的长边不能超过 '+maxSide+' 格');return}
       $(id==='w'?'h':'w').value=other
     }
     requestBuild()
@@ -245,7 +344,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
   $('under').oninput=()=>switchView($('under').checked?'mix':'chart')
   origin.onpointerdown=e=>{
     if(!image||sourceDrag)return
-    flush()
+    if(flush())return
     if(!studio&&retouched&&!confirm('重新取景会替换手工修改。可以先取消并保存草稿。继续吗？'))return
     sourceDrag={x:e.clientX,y:e.clientY,at:framing,area:crop(),k:normalizedReference().k}
     origin.setPointerCapture(e.pointerId)
@@ -260,7 +359,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
   origin.onlostpointercapture=()=>{
     const start=sourceDrag;sourceDrag=null
     if(!start||start.at.x===framing.x&&start.at.y===framing.y)return
-    try{rebuild();dirty=true}catch(e){restore();inform(e.message)}
+    try{if(!rebuild())dirty=true}catch(e){restore();inform(e.message)}
   }
   async function loadPhoto(blob,title,demo=false){
     const seq=++attempt
@@ -268,7 +367,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     const next=await createImageBitmap(blob).catch(()=>{throw Error('照片无法解码，请换一张')})
     if(seq!==attempt||closed){next.close();return}
     if(next.width*next.height>40000000){next.close();throw Error('照片超过 4000 万像素，请先缩小照片')}
-    flush()
+    if(flush()){next.close();return}
     if(dirty&&!confirm('当前画布有未存的修改，确定换图吗？')){next.close();return}
     const old=image,oldP=p,oldWindow=referenceWindow,oldGrid=autoGrid
     referenceWindow=null
@@ -316,7 +415,8 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
   function title(){return $('name').value.trim()||'我的拼豆'}
   function payload(){return {name:title(),reference:fingerprint,rows:currentRows()}}
   $('save').onclick=()=>{
-    flush()
+    if(flush())return
+    finish()
     const draft={format:'pds-curator/1',...payload()}
     download(new Blob([JSON.stringify(draft)],{type:'application/json'}),title()+'_制图草稿.json')
     dirty=false;inform('已请求下载草稿。请查看下载列表，草稿只含图纸，不含原照片')
@@ -325,25 +425,35 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
   $('draft').onchange=guarded(async()=>{
     const file=$('draft').files[0];$('draft').value=''
     if(!file)return
-    if(file.size>512*1024)throw Error('请选择本制图室保存的草稿')
+    if(file.size>(limits.mural?10*1024*1024:512*1024))throw Error('请选择本制图室保存的草稿')
     const seq=++attempt,data=await file.text().then(t=>JSON.parse(t)).catch(()=>null)
     if(seq!==attempt||closed)return
+    openProject(data)
+  })
+  function openProject(data,original){
     const rows=data?.rows
     if(data?.format!=='pds-curator/1'||data.reference!==fingerprint||typeof data.name!=='string'||data.name.length>18||
       !Array.isArray(rows)||!validSide(rows.length)||!validSide(rows[0]?.length))throw Error('草稿版本、尺寸或参考色表不匹配，原图未动')
-    const next=fresh(rows[0].length,rows.length)
+    const next=fresh(rows[0].length,rows.length,limits)
     next.palette=palette
     next.matrix=rows.map(r=>{
       if(!Array.isArray(r)||r.length!==next.w||r.some(c=>c!==null&&!keys.has(c)))throw Error('草稿有未知色号或行列不齐，原图未动')
       return r.map(c=>c===null?null:keys.get(c))
     })
-    validate(next);flush()
+    validate(next,limits);if(flush())return
     if(dirty&&!confirm('确定放下当前未保存的修改，打开这份草稿吗？'))return
+    ++attempt
     image?.close();image=null;detach();startHistory();p=next;previous=null;dirty=false
     $('over').checked=true;$('w').value=p.w;$('h').value=p.h;panel('paint')
     $('name').value=data.name;$('alpha').value=50;setTool('pen');dispatch(false)
-    inform('已打开草稿。可继续修改色号和空位')
-  })
+    if(original){
+      trace=original.bitmap;traceWindow=original.area;traceEpoch++
+      $('reference').value=100;dirty=true
+      $('reopened').textContent='原色号图保留为底图，草稿只保存核对后的格子。'
+      switchView('chart');inform('已载入核对结果，可以查看原图或继续精修。请保存草稿。')
+    }else inform('已打开草稿。可继续修改色号和空位')
+    return true
+  }
   function view(){
     const w=board.clientWidth,h=board.clientHeight
     const pad=$('axis').checked?32:10
@@ -409,6 +519,26 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
       inspectCell()
     })
   }
+  let miniature=null
+  const rgb=palette.map(q=>parseInt(q.previewHEX.slice(1),16))
+  function smallView(){
+    const mix=display==='mix'
+    if(miniature&&miniature.mix===mix&&miniature.highlight===highlight)return miniature.canvas
+    const canvas=document.createElement('canvas')
+    canvas.width=p.w;canvas.height=p.h
+    const context=canvas.getContext('2d'),image=context.createImageData(p.w,p.h)
+    const a=image.data
+    let offset=0
+    for(let y=0;y<p.h;y++)for(let x=0;x<p.w;x++){
+      const id=p.matrix[y][x]
+      const col=highlight!==null&&highlight!==id?0xf4f2eb:id===null?(x+y)%2?0xf2f0e9:0xfffdf7:rgb[id]
+      a[offset++]=col>>>16;a[offset++]=(col>>8)&255;a[offset++]=col&255
+      a[offset++]=mix&&id===null?0:255
+    }
+    context.putImageData(image,0,0)
+    miniature={canvas,highlight,mix}
+    return canvas
+  }
   function draw(){
     const c=surface(board),{x,y,w,h,step:d}=view()
     const x0=Math.max(0,Math.floor(-x/d)),x1=Math.min(p.w,Math.ceil((w-x)/d))
@@ -429,7 +559,10 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     const unit=1/(Math.min(2,window.devicePixelRatio||1))
     // Round shared edges identically. (x+d*i)+d can land on the other side of half a pixel.
     const at=n=>Math.round(n/unit)*unit
-    if(alpha)for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){
+    if(alpha&&large()&&(d<3||(x1-x0)*(y1-y0)>160000)){
+      c.globalAlpha=alpha;c.imageSmoothingEnabled=d<1
+      c.drawImage(smallView(),x,y,p.w*d,p.h*d)
+    }else if(alpha)for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){
       const id=p.matrix[j][i],l=x+d*i,t=y+d*j
       c.globalAlpha=id===null&&display==='mix'?0:alpha
       c.fillStyle=id===null?((i+j)%2?'#f2f0e9':'#fffdf7'):palette[id].previewHEX
@@ -458,12 +591,12 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     if(axes){
       // restore() also restores the canvas text anchor. Centre all four rulers explicitly.
       c.font='12px Arial';c.textAlign='center';c.textBaseline='middle'
-      const gap=d>=25?1:d>=6?5:d>=3?10:26
+      const gap=large()?(d>=34?1:d>=7?5:d>=4?10:26*Math.ceil(34/(26*d))):d>=25?1:d>=6?5:d>=3?10:26
       const top=clamp(y-13,9,h-9),bottom=clamp(y+d*p.h+13,9,h-9)
       const left=clamp(x-16,15,w-15),right=clamp(x+d*p.w+16,15,w-15)
       const axis=(n,xx,yy)=>{
         if(xx<5||xx>w-5||yy<6||yy>h-6)return
-        c.fillStyle='#eef0e8f2';c.fillRect(xx-12,yy-8,24,16)
+        c.fillStyle='#eef0e8f2';c.fillRect(xx-16,yy-8,32,16)
         c.fillStyle='#203e40';c.fillText(n,xx,yy)
       }
       for(let i=x0;i<x1;i++)if(i===0||(i+1)%gap===0||i===p.w-1){
@@ -490,23 +623,30 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     const was=p.matrix[y][x]
     if(was===id)return
     hand.op.push([x+y*p.w,was,id])
-    p.matrix[y][x]=id
+    p.matrix[y][x]=id;miniature=null
   }
   function fill(x,y,id){
     const from=p.matrix[y][x]
     if(from===id)return
-    const todo=[[x,y]]
-    for(let i=0;i<todo.length;i++){
-      const [a,b]=todo[i]
-      if(a<0||a>=p.w||b<0||b>=p.h||p.matrix[b][a]!==from)continue
-      put(a,b,id);todo.push([a-1,b],[a+1,b],[a,b-1],[a,b+1])
+    // Mark at enqueue time. A cell can never occupy more than one queue slot.
+    const todo=new Uint32Array(p.w*p.h)
+    let tail=0
+    function visit(a,b){
+      if(a<0||a>=p.w||b<0||b>=p.h||p.matrix[b][a]!==from)return
+      put(a,b,id);todo[tail++]=b*p.w+a
+    }
+    visit(x,y)
+    for(let i=0;i<tail;i++){
+      const a=todo[i]%p.w,b=Math.floor(todo[i]/p.w)
+      visit(a-1,b);visit(a+1,b);visit(a,b-1);visit(a,b+1)
     }
   }
   function rememberEdits(op){
     if(!op.length)return
     const stack=studio?past:p.undo
     stack.push(op);if(studio)future=[];else p.redo=[]
-    if(stack.length>80)stack.shift()
+    if(studio)trimHistory(stack)
+    else if(stack.length>80)stack.shift()
     dirty=retouched=true;summarize();queueDraw()
   }
   function finish(){
@@ -514,7 +654,8 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     const {op}=hand;hand=null;rememberEdits(op)
   }
   function undo(forward){
-    flush();finish()
+    if(flush())return
+    finish()
     const back=studio?past:p.undo,ahead=studio?future:p.redo
     const op=(forward?ahead:back).pop()
     if(!op)return
@@ -547,7 +688,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     }
   }
   function shape(to){
-    replay(p,hand.op,false);hand.op=[]
+    replay(p,hand.op,false);hand.op=edits()
     const {start:a,tool,id}=hand
     const dot=(x,y)=>stamp(x,y,id)
     if(tool==='line')return stroke(a.x,a.y,to.x,to.y,dot)
@@ -581,7 +722,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
   }
   function eraseCode(id){
     if(id===null)return inform('这里已经是空位')
-    const op=[]
+    const op=edits()
     p.matrix.forEach((row,y)=>row.forEach((v,x)=>{if(v===id)op.push([y*p.w+x,id,null])}))
     replay(p,op,true);rememberEdits(op)
     inform('已删除 '+op.length+' 格 '+nameOf(id)+' · 可整组撤销')
@@ -620,7 +761,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
       if(touches.size>2||pinch)return
     }
     if(hand)return
-    e.preventDefault();flush()
+    e.preventDefault();if(flush())return
     board.focus({preventScroll:true})
     if(e.button===1){
       if(lastMiddle&&e.timeStamp-lastMiddle.time<420&&Math.hypot(lastMiddle.x-e.clientX,lastMiddle.y-e.clientY)<8){lastMiddle=null;fit();return}
@@ -639,7 +780,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
 
     board.setPointerCapture(e.pointerId)
     const id=tool==='eraser'?null:p.selected
-    hand={pointer:e.pointerId,start:cell,x:e.clientX,y:e.clientY,panX,panY,op:[],id,tool}
+    hand={pointer:e.pointerId,start:cell,x:e.clientX,y:e.clientY,panX,panY,op:edits(),id,tool}
     if(tool==='fill')fill(cell.x,cell.y,id)
     else if(tool==='remove')hand.tap=p.matrix[cell.y][cell.x]
     else if(tool!=='move')stamp(cell.x,cell.y,id)
@@ -723,12 +864,15 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     return b
   }
   function summarize(){
+    miniature=null
+    if($('wall'))$('wall').hidden=!large()
     syncDisplay()
     used=[...stats(p)].filter(([id])=>id!==null).sort((a,b)=>b[1]-a[1]||a[0]-b[0])
     const beads=used.reduce((n,entry)=>n+entry[1],0)
     $('total').textContent=p.w+' × '+p.h+'　'+beads+' 颗　'+used.length+' 色'+(p.w*p.h===beads?'':'　'+(p.w*p.h-beads)+' 空')
     $('undo').disabled=!(studio?past:p.undo).length;$('redo').disabled=!(studio?future:p.redo).length
-    $('batch').disabled=$('proof').disabled=!used.length
+    $('batch').disabled=!used.length
+    $('proof').disabled=!used.length&&!large()
     $('remove').disabled=!used.length
     if(!used.length&&mode==='remove')setTool('pen')
     const x=$('strip').scrollLeft
@@ -792,7 +936,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
   }
   $('find').oninput=$('sort').onchange=()=>{swatches();$('list').scrollTop=0}
   function batch(id){
-    flush();if(!used.length)return
+    if(flush()||!used.length)return
     const from=$('from'),to=$('to')
     from.replaceChildren(...used.map(([key,n])=>new Option(nameOf(key)+' · '+n+' 颗',key)))
     if(used.some(([key])=>key===id))from.value=id
@@ -812,7 +956,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
   swap.onclose=()=>{highlight=null;queueDraw()}
   $('apply').onclick=()=>{
     const a=+$('from').value,b=$('to').value==='blank'?null:+$('to').value
-    const op=[]
+    const op=edits()
     p.matrix.forEach((row,y)=>row.forEach((v,x)=>{if(v===a)op.push([y*p.w+x,a,b])}))
     replay(p,op,true);rememberEdits(op);swap.close();inform('改了 '+op.length+' 格，可点撤销还原')
   }
@@ -847,14 +991,15 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     if(mode==='remove')inform('点击图中或下方色条中的颜色，删除整种色号')
   }
   for(const b of desk.querySelectorAll('[data-square]'))b.onclick=()=>{$('rows').value=$('cols').value=b.dataset.square}
-  $('new').onclick=()=>{flush();finish();$('start').showModal()}
+  $('new').onclick=()=>{if(flush())return;finish();$('start').showModal()}
   $('abort').onclick=()=>$('start').close()
   function blank(w,h){
-    flush();finish()
+    if(flush())return
+    finish()
     if(dirty&&!confirm('当前图纸有未保存的修改，确定放下它并打开空白画布吗？'))return
     ++attempt
     const selected=p?.selected??0
-    image?.close();image=null;detach();startHistory();p=fresh(w,h);p.palette=palette;p.selected=selected
+    image?.close();image=null;detach();startHistory();p=fresh(w,h,limits);p.palette=palette;p.selected=selected
     $('w').value=w;$('h').value=h;$('name').value='我的拼豆';$('alpha').value=50;$('over').checked=true
     previous=null;dirty=false;setTool('pen');dispatch(false);$('start').close()
     $('base').click();panel('paint')
@@ -896,7 +1041,12 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     finally{waiting=false;$('return').disabled=false;$('receipt').inert=false}
   }
   $('proof').onclick=()=>{
-    flush();finish()
+    if(flush()){delete desk.dataset.exportIntent;return}
+    finish()
+    if(large()){
+      delete desk.dataset.exportIntent
+      desk.dispatchEvent(new CustomEvent('wall-export'));return
+    }
     $('receipt').hidden=$('sheet').hidden=$('stage').hidden=$('direction').hidden=$('neg').hidden=true
     $('verify').hidden=$('pair').hidden=$('proofread').checked=false;$('pair').disabled=true
     $('review-title').textContent='核对图纸'
@@ -949,19 +1099,46 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
   window.addEventListener('beforeunload',warn)
   const session=null
   if(studio)studio({
-    desk,inform,download,panel,
+    desk,inform,download,panel,palette,fingerprint,
+    loadBook(grid){return openProject({...grid,format:'pds-curator/1'})},
+    acceptCodes(name,rows,original){
+      return openProject({name,rows,reference:fingerprint,format:'pds-curator/1'},original)
+    },
+    cutBackground(mask,w,h){
+      if(w!==p.w||h!==p.h||mask.length!==w*h)throw Error('画布已变化，请重新抠图')
+      finish()
+      const op=edits()
+      for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){
+        if(mask[i]&&p.matrix[y][x]!==null)op.push([i,p.matrix[y][x],null])
+      }
+      if(!op.length)return
+      replay(p,op,true);rememberEdits(op);switchView('chart');panel('paint')
+      inform('已去掉 '+op.length+' 格背景，可整步撤销。')
+    },
+    focus(x,y,w,h){
+      panel('paint')
+      position=null
+      requestAnimationFrame(()=>{
+        const v=view()
+        const step=Math.min(90,(v.w-68)/w,(v.h-68)/h)
+        zoom=Math.max(1,step/v.fit)
+        panX=(p.w/2-x-w/2)*step;panY=(p.h/2-y-h/2)*step;queueDraw()
+      })
+    },
     read(){
-      flush();finish()
+      if(flush())return null
+      finish()
       return {...payload(),palette,bitmap:image||trace,area:image?p.photoCandidate.crop:trace?traceCrop():null}
     },
     cut(x,y,w,h){
-      flush();finish()
+      if(flush())return
+      finish()
       if(![x,y,w,h].every(Number.isInteger)||x<0||y<0||w<1||h<1||x+w>p.w||y+h>p.h)throw Error('裁剪范围超出画布')
       if(!x&&!y&&w===p.w&&h===p.h)return
       const before=snapshot()
       const slice=grid=>grid.slice(y,y+h).map(row=>row.slice(x,x+w))
       const windowOf=a=>({x:a.x+a.width*x/p.w,y:a.y+a.height*y/p.h,width:a.width*w/p.w,height:a.height*h/p.h})
-      const next=fresh(w,h);next.palette=palette;next.selected=p.selected;next.matrix=slice(p.matrix)
+      const next=fresh(w,h,limits);next.palette=palette;next.selected=p.selected;next.matrix=slice(p.matrix)
       if(image){
         referenceWindow=windowOf(p.photoCandidate.crop)
         next.photoCandidate={...p.photoCandidate,crop:referenceWindow}

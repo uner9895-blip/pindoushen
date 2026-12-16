@@ -1,11 +1,12 @@
 import {paint} from './paint.js?g4'
 import {describeDrawing} from './delivery.js'
-import {pdfBuilder,archiveFiles,withPhotoDate} from './print-file.js'
+import {pdfBuilder,archiveFiles,withPhotoDate} from './print-file.js?g6'
 
 const pad=n=>String(n).padStart(2,'0')
 export function divide(w,h,mode='auto',width=26,height=26){
+  const mural=mode==='wall'&&w<=1040&&h<=1040
   function layout(nx,ny,fixed=false){
-    if(nx>26||ny>26||nx*ny>100)throw Error('每套最多 100 区，横纵各不超过 26 区。请加大单区格数。')
+    if(nx>26||ny>26||nx*ny>(mural?400:100))throw Error('每套最多 100 区，横纵各不超过 26 区。请加大单区格数。')
     const split=(i,n,total,d)=>fixed?Math.min(i*d,total):Math.round(i*total/n)
     const parts=[]
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
@@ -15,6 +16,10 @@ export function divide(w,h,mode='auto',width=26,height=26){
     }
     return {nx,ny,parts}
   }
+  if(mural){
+    width=height=52
+    return [layout(Math.ceil(w/52),Math.ceil(h/52),true)]
+  }
   const square=n=>layout(Math.min(n,w),Math.min(n,h))
   if(mode==='custom'){
     if(![width,height].every(v=>Number.isInteger(v)&&v>=1&&v<=208))throw Error('每区宽和高请输入 1 至 208 的整数')
@@ -23,12 +28,19 @@ export function divide(w,h,mode='auto',width=26,height=26){
   if(mode==='auto')return Math.max(w,h)>130?[square(4),square(8)]:Math.max(w,h)>91&&Math.min(w,h)>2?[square(2),square(4)]:[square(2)]
   return [square(Number(mode))]
 }
-function picture(d){
+export function picture(d){
   const {w,h}=d.meta
   const swatches=new Map(d.legend.map(q=>[q.code,q.hex]))
   const full=document.createElement('canvas');full.width=w;full.height=h
   const g=full.getContext('2d')
-  d.rows.forEach((row,j)=>row.forEach((code,i)=>{g.fillStyle=code===null?'#fff':swatches.get(code);g.fillRect(i,j,1,1)}))
+  const pixels=g.createImageData(w,h),a=pixels.data
+  const rgb=new Map([...swatches].map(([id,hex])=>[id,parseInt(hex.slice(1),16)]))
+  let k=0
+  for(const row of d.rows)for(const id of row){
+    const n=id===null?0xffffff:rgb.get(id)
+    a[k++]=n>>>16;a[k++]=(n>>>8)&255;a[k++]=n&255;a[k++]=255
+  }
+  g.putImageData(pixels,0,0)
   return (c,l,t,width,height,parts=[],active=null)=>{
     const z=Math.min(width/w,height/h)
     const x=l+(width-z*w)/2,y=t+(height-z*h)/2
@@ -80,8 +92,8 @@ async function transparent(d){
   return {blob}
 }
 
-function pagesFor(d,plans,total){
-  const locate=picture(d),{w,h}=d.meta,direction=d.direction
+export function pagesFor(d,plans,total,locate=picture(d)){
+  const {w,h}=d.meta,direction=d.direction,wall=Math.max(w,h)>208
   const neutral=direction==='normal'?'正向':'镜像'
   const illustration=title=>async()=>{
     const links=[]
@@ -89,11 +101,11 @@ function pagesFor(d,plans,total){
     const nav=title==='分区导航'
     label(neutral+'  /  '+(nav?'点击分区前往对应页':'无编号效果图'),130,331,58,{weight:700})
     if(nav){
-      for(const [i,text] of ['03  色号总图','04  用量清单'].entries()){
+      for(const [i,text] of (wall?['01  效果预览','03  用量清单']:['03  色号总图','04  用量清单']).entries()){
         const x=1510+i*630
         c.fillStyle='#174a46';c.fillRect(x,254,568,143)
         label(text,x+284,325,53,{weight:700,align:'center',color:'#ffffff'})
-        links.push({x,y:254,width:568,height:143,page:3+i})
+        links.push({x,y:254,width:568,height:143,page:wall?(i?3:1):3+i})
       }
     }
     const zone=nav?plans.length:1,gap=(H-680)/zone
@@ -101,7 +113,7 @@ function pagesFor(d,plans,total){
       const top=438+gap*i
       if(nav)label(plans[i].parts.length+' 区  ·  '+plans[i].ny+' 行 × '+plans[i].nx+' 列',138,top+28,45)
       const spots=locate(c,148,top+(nav?110:0),W-296,gap-(nav?185:30),nav?plans[i].parts:[])
-      for(const spot of spots)links.push({...spot,page:links.length+3})
+      for(const spot of spots)links.push({...spot,page:links.length+(wall?2:3)})
     }
     label(nav?(plans.length>1?'不同分法只拼一套。':'')+'PDF 内点区号跳转，点各页页眉返回。缩略图红框标出本区。':'按实际色号绘制，空位留白。实物颜色请以手中拼豆为准。',136,H-114,44)
     }}})
@@ -130,12 +142,12 @@ function pagesFor(d,plans,total){
   return pages
 }
 
-function edition(source,dir){
+export function edition(source,dir){
   const rows=dir==='normal'?source.rows:source.rows.map(r=>r.slice().reverse())
   const sheet=describeDrawing({...source,rows},source.palette)
   return {...sheet,direction:dir,portable:true,watermark:source.watermark}
 }
-function coordinateCSV(d){
+export function coordinateCSV(d){
   return '\ufeff'+[['行/列',...d.rows[0].map((_,i)=>i+1)],...d.rows.map((row,i)=>[i+1,...row])].map(r=>r.join(',')).join('\r\n')
 }
 export function packPanel({desk,data,download}){

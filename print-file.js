@@ -131,6 +131,7 @@ async function deflate(data){
 export async function pdfBuilder(pageCount){
  const font=3+pageCount*3
  const chunks=[],offsets=[0]
+ const images=new WeakMap()
  let length=0,pages=0
  function push(value){
   const part=typeof value==='string'?rawText(value):value
@@ -154,18 +155,25 @@ export async function pdfBuilder(pageCount){
  object(2,'<< /Type /Pages /Count '+pageCount+' /Kids ['+
   Array.from({length:pageCount},(_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>')
  return {
-  async add(blob,links=[]){
-   const pngBytes=await bytes(blob),head=new DataView(pngBytes.buffer)
-   const canvas={width:head.getUint32(16),height:head.getUint32(20)}
+  async add(blob,links=[],overlay=''){
    assert(pages<pageCount,'打印页数错误')
-   const bw=canvas.width,bh=canvas.height
-   const image=await pdfImage(canvas,pngBytes)
    const n=3+pages++*3
+   // Mural boards reuse one header image. Only the grid, labels and locator change.
+   const cached=images.get(blob)
+   if(!cached){
+    const pngBytes=await bytes(blob),head=new DataView(pngBytes.buffer)
+    const canvas={width:head.getUint32(16),height:head.getUint32(20)}
+    const image=await pdfImage(canvas,pngBytes)
+    imageObject(n+2,canvas.width,canvas.height,image)
+    images.set(blob,{...canvas,id:n+2})
+   }else object(n+2,'null')
+   const {width:bw,height:bh,id}=images.get(blob)
    const [w,h]=bw>bh*1.16?[841.89,595.28]:[595.28,841.89]
    const scale=Math.min((w-56)/bw,(h-56)/bh)
    const rw=bw*scale,rh=bh*scale
    const position=[rw,0,0,rh,(w-rw)/2,(h-rh)/2].map(v=>Number(v.toFixed(3))).join(' ')
-   const draw=await deflate(rawText('q\n'+position+' cm\n/Im0 Do\nQ'))
+   const layer=overlay?'\nq '+[scale,0,0,scale,(w-rw)/2,(h-rh)/2].map(v=>v.toFixed(6)).join(' ')+' cm\n'+overlay+'\nQ':''
+   const draw=await deflate(rawText('q\n'+position+' cm\n/Im0 Do\nQ'+layer))
    // Coordinates originate in the image's top-left. PDF measures up from the page bottom.
    const annotations=links.map(({x,y,width,height,page})=>{
     assert(Number.isInteger(page)&&page>=1&&page<=pageCount&&x>=0&&y>=0&&width>0&&height>0&&x+width<=bw&&y+height<=bh,'PDF 目录跳转超出范围')
@@ -174,10 +182,9 @@ export async function pdfBuilder(pageCount){
     return '<< /Type /Annot /Subtype /Link /Rect ['+rect+'] /Border [0 0 0] /Dest ['+(3+(page-1)*3)+' 0 R /Fit] >>'
    })
    object(n,'<< /Type /Page /Parent 2 0 R /Annots ['+annotations.join(' ')+'] /MediaBox [0 0 '+w+' '+h+
-    '] /Resources << /XObject << /Im0 '+(n+2)+' 0 R'+
+    '] /Resources << /XObject << /Im0 '+id+' 0 R'+
     ' >> /Font << /F1 '+font+' 0 R >> >> /Contents '+(n+1)+' 0 R >>')
    object(n+1,'<< /Length '+draw.length+' /Filter /FlateDecode >>',draw)
-   imageObject(n+2,bw,bh,image)
   },
   finish(){
    assert(pages===pageCount,'打印页数不一致')

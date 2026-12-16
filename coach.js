@@ -37,7 +37,14 @@ export function setupCoach(colors){
     ['镜像图','pair neg direction proofread','要翻面熨烫时可以选镜像。先检查正向图，没有文字再勾选。只会左右翻转图案，编号仍可正常阅读。'],
     ['夜间模式','theme','切换工作台明暗，不会修改任何豆的颜色。'],
     ['图纸馆','back','浏览公开图纸。点开始制图可以回到当前画布。关闭或刷新网页前，记得保存草稿。'],
-    ['收起色盘','collapse','收起右侧色盘，留出更多画画空间。再次点开或点当前笔色即可选颜色。']
+    ['收起色盘','collapse','收起右侧色盘，留出更多画画空间。再次点开或点当前笔色即可选颜色。'],
+    ['抠图','mask-help','图片 → 抠图。先自动选边缘背景，点掉漏掉的连通部分，缩小相近色范围能减少误删。用擦除或补回笔修边，棋盘格会成为空位。去碎点只移除独立的 8 格及以下小块，注意保留题字。应用后可整步撤销。'],
+    ['识别色号图','read-code','文件或图片 → 识别色号图。用平直的高清色号图，每边最多 208 格。定位不准时手动框选网格，填行列。橙色格需核对。相同字形可分组确认，白底无字格要核实是否为空位。'],
+    ['拼豆墙','wall','每边最多 1040 格。超过 208 格点画布下方「底板」，在全图选一块，再点「去这块精修」。整墙按 52 格分页，打印 PDF 里点分区跳转。'],
+    ['立体预览','relief','绘制或视图 → 立体预览。拖动旋转，滚轮缩放，点看细节查看拼豆孔。点平移后再拖动可移动作品。真实色号不变。'],
+    ['作品集','local-book','拼豆 → 存入作品集，分类保存到当前浏览器。同名图纸改过色号后会存成独立版本。换设备前另存草稿。清理浏览器数据会清掉本机作品和进度。'],
+    ['辅助拼豆','local-guide','拼豆 → 辅助拼豆。选底板，按色或按行逐个完成。可放大看格、标记整组和撤销。完成标记自动保存在本机，原稿、豆仓不会跟着变化。'],
+    ['我的豆仓','local-stock','拼豆 → 我的豆仓。首次盘点填实际数量，没有就填 0。此后可以单独登记入库和消耗，或下载全图备料表。尚未盘点的颜色不能计算缺口。']
   ]
   const ids=new Map()
   tips.forEach(([name,keys,body],index)=>{
@@ -47,6 +54,11 @@ export function setupCoach(colors){
       if(node)node.title=body
     }
   })
+  for(const b of desk.querySelectorAll('.bandTools button,.quick button')){
+    const caption=b.textContent.trim()
+    const i=tips.findIndex(([name])=>name===caption||(caption==='存入作品集'&&name==='作品集'))
+    if(i>=0){b.dataset.hint=String(i);b.title=tips[i][2]}
+  }
   const chapters=[
     ['从一张照片开始','不用一个格子一个格子地填。点下面的「自动配色」，看看照片怎样变成真正的拼豆格。'],
     ['决定大小和用色','试试换成 52 格，或把颜色从 8 种加到 24 种。格数控制细节，色数决定要备几种豆。'],
@@ -166,6 +178,7 @@ export function setupCoach(colors){
   }
   function explain(i){
     show(true);topic.value=i
+    el('practise').hidden=i>=31
     el('term').textContent=tips[i][0]
     el('definition').textContent=tips[i][2]
   }
@@ -192,6 +205,7 @@ export function setupCoach(colors){
   const identify=node=>{
     const b=node.closest('button,label')
     if(!b||guide.contains(b))return null
+    if(b.dataset.hint!==undefined)return {i:Number(b.dataset.hint),b}
     const k=b.dataset.tool||b.id?.slice(3)||b.querySelector('input,select')?.id?.slice(3)
     const i=ids.get(k)??(b.dataset.index!==undefined||b.closest('#mk-groups')?20:b.dataset.size?7:null)
     return i==null?null:{i,b}

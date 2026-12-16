@@ -97,7 +97,7 @@ export function cropping({desk,read,cut}){
   ok.onclick=()=>{cut(...rect());dialog.close()}
   new ResizeObserver(render).observe(canvas)
   return ()=>{
-    state=read();h=state.rows.length;w=state.rows[0].length
+    state=read();if(!state)return;h=state.rows.length;w=state.rows[0].length
     refs=new Map(state.palette.map(c=>[c.code,c.previewHEX]))
     showPhoto=!!state.bitmap
     dialog.showModal();set([0,0,0,0])

@@ -1,7 +1,7 @@
 // Private website adapter of our offline photo kernel, android/atelier/atelier-photo-core.js
 // c507d5ed660fbda620176cda09620cbff452ced7. Pure sampling, fitting and cleanup only.
 // The curator supplies a digest-checked PDS table. A reference code is NOT a verified physical bead.
-import {assert,checkColor,fresh,identity,stats,validate} from './model.js'
+import {assert,checkColor,fresh,identity,stats,validate} from './model.js?g6'
 
 const positive=n=>Number.isInteger(n)&&n>0
 const clamp=(n,min,max)=>Math.min(Math.max(n,min),max)
@@ -48,8 +48,9 @@ export function photoCrop(w,h,{aspect=w/h,zoom=1,panX=.5,panY=.5}={}){
  return {x:(w-width)*clamp(panX,0,1),y:(h-height)*clamp(panY,0,1),width,height}
 }
 
-export function photoGrid(crop,longest){
- assert(Number.isInteger(longest)&&longest>=1&&longest<=256&&crop.width>0&&crop.height>0,'最长边须为 1–256 格')
+export function photoGrid(crop,longest,options){
+ const limit=options?.mural===true?1040:256
+ assert(Number.isInteger(longest)&&longest>=1&&longest<=limit&&crop.width>0&&crop.height>0,'最长边须为 1–'+limit+' 格')
  const ratio=crop.width/crop.height
  return ratio>=1?{w:longest,h:Math.max(1,Math.round(longest/ratio))}:
   {w:Math.max(1,Math.round(longest*ratio)),h:longest}
