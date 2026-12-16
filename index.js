@@ -1,7 +1,7 @@
 import {valley} from './valley.js?g4'
-import {ribbon} from './ribbon.js?g4'
+import {ribbon} from './ribbon.js?g5'
 import {setupCoach} from './coach.js?g4'
-import {createDesk} from './creator.js?g4'
+import {createDesk} from './creator.js?g5'
 import {describeDrawing} from './delivery.js'
 import {paint} from './paint.js?g4'
 
@@ -68,27 +68,51 @@ function printing({colors,fingerprint}){
     throw Error('请先核对正向总图')
   }
 }
-let desk,opening
+let desk,opening,entry,returning=false,wasMaking=false
+// Keep only a pointer to our own in-tab history entry. Shared links have no safe previous page.
+function enter(){
+  if(location.hash!=='#make'){
+    entry={from:location.hash==='#gallery'?'gallery':'home',y:scrollY,id:performance.now()}
+    history.pushState({studio:entry.id},'','#make')
+  }
+  route()
+}
+function leave(target){
+  if(location.hash!=='#make'||returning||$('#mk-return')?.disabled)return
+  const from=history.state?.studio===entry?.id?entry:null
+  const to=target||from?.from||'home'
+  if(from&&to===from.from){
+    returning=true
+    history.back()
+  }else{
+    history.replaceState(null,'','#'+to)
+    route()
+  }
+}
 function route(){
-  const make=location.hash==='#make'
-  const home=!make&&location.hash!=='#gallery'
-  document.body.dataset.scene=home?'home':'gallery'
-  $('#valley').hidden=!home
-  $('#galleryTitle').textContent=home?'精选图纸':'图纸馆'
-  for(const a of document.querySelectorAll('#siteHead nav a'))a.setAttribute('aria-current',a.hash===(home?'#home':'#gallery')?'page':'false')
-  if(make){
+  returning=false
+  if(location.hash==='#make'){
+    wasMaking=true
     if(!desk)open()
     else if(!$('#maker').open)desk.open()
     return
   }
-  if($('#maker')?.open){
+  const home=location.hash!=='#gallery',scene=home?'home':'gallery'
+  const maker=$('#maker')
+  const wasOpen=maker?.open
+  if(wasOpen){
     if($('#mk-return').disabled){history.replaceState(null,'','#make');return}
-    for(const dialog of $('#maker').querySelectorAll('dialog[open]'))dialog.close()
-    $('#maker').close()
+    for(const dialog of maker.querySelectorAll('dialog[open]'))dialog.close()
+    maker.close()
   }
+  document.body.dataset.scene=scene
+  $('#valley').hidden=!home
+  $('#galleryTitle').textContent=home?'精选图纸':'图纸馆'
+  for(const a of document.querySelectorAll('#siteHead nav a'))a.setAttribute('aria-current',a.hash==='#'+scene?'page':'false')
   document.title=home?'拼豆神 · 山水入格':'图纸馆 · 拼豆神'
-  window.scrollTo(0,0)
-  gallery()
+  const y=wasMaking&&entry?.from===scene?entry.y:0
+  wasMaking=false
+  gallery().then(()=>{if(location.hash!=='#make'&&document.body.dataset.scene===scene)window.scrollTo(0,y)})
 }
 function open(){
   if(opening)return
@@ -98,10 +122,12 @@ function open(){
     const bytes=table.colors.map(c=>[c.code,c.previewHEX,c.membership].join(',')+'\n').join('')
     const sha=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(bytes))
     if(Array.from(new Uint8Array(sha),n=>n.toString(16).padStart(2,'0')).join('')!==table.fingerprint)throw Error('色库校验失败')
-    desk=await createDesk({...table,html,publicSite:true,studio:ribbon,watermark:mark},printing(table))
+    desk=await createDesk({...table,html,publicSite:true,studio:spec=>ribbon(spec,leave),watermark:mark},printing(table))
+    $('#mk-back').onclick=()=>leave('gallery')
     setupCoach(table.colors)
     $('#maker').addEventListener('close',()=>{
-      if(location.hash==='#make')location.hash='gallery'
+      if($('#maker').open)return
+      if(location.hash==='#make')leave()
       else document.title=location.hash==='#gallery'?'图纸馆 · 拼豆神':'拼豆神 · 山水入格'
     })
     $('#notice').textContent=''
@@ -140,7 +166,11 @@ async function gallery(){
   }catch{$('#shelf').textContent='图纸馆加载失败，请刷新重试。';return}
   renderList()
 }
-$('#go').onclick=()=>{if(location.hash==='#make')route();else location.hash='make'}
+$('#go').onclick=enter
+$('.river-actions a[href="#make"]').onclick=e=>{
+  if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+  e.preventDefault();enter()
+}
 $('#query').oninput=$('#filter').onchange=renderList
 window.addEventListener('hashchange',route)
 valley()

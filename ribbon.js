@@ -2,7 +2,7 @@ import {packPanel} from './printing.js'
 import {cropping} from './crop.js'
 import {tools} from './valley.js?g4'
 
-export function ribbon(studio){
+export function ribbon(studio,leave){
   const {desk,panel,inform}=studio
   const $=id=>desk.querySelector('#mk-'+id)
   const bar=desk.querySelector('.mk-tools'),top=desk.querySelector('.mk-head')
@@ -13,7 +13,7 @@ export function ribbon(studio){
   desk.querySelector('.deskTips:last-child p').textContent='选照片后自动配色，放大后可拖动小图。要原样保留色号，点裁剪。调格数会重新取样，可以撤销。'
   const host=document.createElement('div')
   host.className='commandBand'
-  host.innerHTML=`<div class="commandLine"><div class="tabs" role="tablist" aria-label="功能分类"></div>
+  host.innerHTML=`<div class="commandLine"><button id="studioBack" type="button" title="返回上一页，在本页保留画稿"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>返回</button><div class="tabs" role="tablist" aria-label="功能分类"></div>
   <button id="searchAction" title="搜索功能（Alt + Q）" aria-label="搜索功能"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></svg><span>搜索功能</span><kbd>Alt Q</kbd></button></div>
   <div class="commandPanels"></div>`
   top.after(host)
@@ -109,7 +109,10 @@ export function ribbon(studio){
   // No masthead in the working area. Home and gallery remain under File.
   const parent=groups.get('文件')
   parent.lastElementChild.replaceWith($('back'))
-  const home=()=>{location.hash='home'}
+  const back=()=>{paint();leave()}
+  host.querySelector('#studioBack').onclick=back
+  toolEntries.push({title:'返回',tags:'离开 退出 上一页',key:'文件',run:back})
+  const home=()=>leave('home')
   button('回首页',home,parent)
   toolEntries.push({title:'回首页',tags:'主页',key:'文件',run:home})
   for(const id of ['file','draft','open','new','theme','help'])desk.append($(id))

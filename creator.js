@@ -861,7 +861,13 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
   }
   $('create').onsubmit=e=>{e.preventDefault();if(validSide(num('cols'))&&validSide(num('rows')))blank(num('cols'),num('rows'))}
   $('clear').onclick=()=>blank(p.w,p.h)
-  desk.oncancel=e=>{if(e.target===desk){e.preventDefault();if(desk.dataset.panel!=='paint')panel('paint');else if(mode==='remove')setTool('pen')}}
+  desk.oncancel=e=>{
+    if(e.target!==desk)return
+    e.preventDefault()
+    if(desk.dataset.panel!=='paint')panel('paint')
+    else if(mode==='remove')setTool('pen')
+    else if(studio)desk.close()
+  }
   $('file').addEventListener('change',()=>panel('paint'))
   desk.ondragover=e=>e.preventDefault()
   desk.ondrop=guarded(async e=>{

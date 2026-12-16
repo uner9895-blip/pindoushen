@@ -218,7 +218,10 @@ html:has(#maker[open]){overflow:hidden}
 #maker[open]{grid-template-rows:auto minmax(0,1fr)}
 #maker .commandBand{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto}
 #maker .commandLine{grid-column:1/-1;min-width:0;background:#103235;color:#fff4e0;gap:10px;padding:0 14px}
-#maker .commandLine .tabs{flex:0 1 auto}
+#maker .commandLine .tabs{flex:0 1 auto;min-width:0}
+#maker #studioBack{display:flex;flex:none;align-items:center;gap:5px;white-space:nowrap;color:#ffe3ae;padding:0 13px 0 5px;min-height:38px;border-radius:0;border-right:1px solid #ffe6bf4a;font-weight:600}
+#maker #studioBack svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#maker #studioBack:hover{background:#fff2cf14}
 #maker .tabs button{color:#eaf1eb;font-size:15px;min-height:48px;padding-inline:clamp(13px,1.5vw,25px);font-weight:500}
 #maker .tabs button:focus:not(:focus-visible){outline:none}
 #maker .tabs button:hover{color:#ffe1ac;background:#ffffff10}
@@ -254,7 +257,9 @@ html:has(#maker[open]){overflow:hidden}
 }
 @media(max-width:660px){
  #maker .commandBand{grid-template-columns:minmax(0,1fr) auto}
- #maker .commandLine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;padding-inline:6px}
+ #maker .commandLine{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0;padding-inline:6px}
+ #maker #studioBack{font-size:13px;gap:2px;padding:0 6px 0 0;border:0}
+ #maker #studioBack svg{width:16px}
  #maker .tabs{grid-column:1/-1;grid-row:2;justify-content:space-between}
  #maker .tabs button{min-height:36px;padding-inline:clamp(4px,1.5vw,10px);font-size:14px}
  #maker .commandLine #searchAction{margin:0;min-width:0;justify-content:start;background:#ffffff13;border:1px solid #ffffff24;width:100%;min-height:30px;padding:4px 6px;gap:6px}
@@ -266,6 +271,13 @@ html:has(#maker[open]){overflow:hidden}
  #maker .historyKeys{padding:0 3px;background:var(--tint)}
  #maker .bandTools{padding-inline:5px;scrollbar-width:none}
  #maker .bandTools button[data-tool]{min-width:39px}
+}
+@media(max-width:383px){
+ #maker .commandLine #searchAction{justify-content:center;padding-inline:2px}
+ #maker .commandLine #searchAction span{display:none}
+ #maker .quick{margin-left:4px;gap:3px}
+ #maker .quick :is(#mk-import,#mk-proof,#mk-save){padding-inline:3px}
+ #maker .tabs button{padding-inline:3px}
 }
 @media(max-height:510px) and (orientation:landscape){
  #maker .commandLine{display:flex}
