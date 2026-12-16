@@ -8,18 +8,41 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>拼豆神 · 制图与图纸馆</title>
 <link rel="icon" href="./brand.png">
-<link rel="stylesheet" href="./gallery.css?g2">
-<link rel="stylesheet" href="./creator.css?g2">
-<script type="module" src="./index.js?g3"></script>
+<link rel="stylesheet" href="./gallery.css?g4">
+<link rel="stylesheet" href="./creator.css?g4">
+<link rel="stylesheet" href="./studio.css?g4">
+<script type="module" src="./index.js?g4"></script>
 </head>
-<body>
-<header><div class="wrap"><img src="./brand.png" width="91" height="41" alt="夜跃"><b>拼豆神</b><button class="primary" id="go">开始制图　↗</button></div></header>
-<main class="wrap">
+<body data-scene="home">
+<header id="siteHead"><div class="wrap">
+<a class="siteName" href="#home" aria-label="拼豆神首页"><span class="stamp" aria-hidden="true">拼<br>豆</span><b>拼豆神</b></a>
+<nav aria-label="主导航"><a href="#home">首页</a><a href="#gallery">图纸馆</a><button id="my-space" hidden>登录 / 注册</button><button class="primary" id="go">进入制图室 <span aria-hidden="true">↗</span></button></nav></div></header>
 <p id="notice" role="status"></p>
-<div class="mast"><div><h1>图纸馆</h1><p>点图放大，选下方文字直接下载。</p></div>
+<section id="valley" aria-labelledby="riverTitle">
+  <div class="scene">
+    <picture><source media="(max-width:680px)" srcset="./river-dawn-mobile.webp"><img id="dawn" alt="" src="./river-dawn.webp" fetchpriority="high"></picture>
+    <canvas id="tapestry" hidden aria-hidden="true"></canvas>
+    <div class="breath"></div>
+    <div class="wrap prologue">
+      <div class="script">
+        <div class="cue"><i></i>拼豆创作工坊</div>
+        <h1 id="riverTitle">山水<span>入格</span></h1>
+        <p>循一线江光，拼一幅自己的山河。</p>
+        <div class="river-actions"><a href="#make">开始制图 <span>↗</span></a><a href="#gallery">逛图纸馆 <span>→</span></a></div>
+      </div>
+      <div class="sceneFoot"><button id="toWorks"><i></i>向下看作品</button>
+        <button id="weave" aria-pressed="false"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3"><circle cx="8" cy="8" r="4"/><circle cx="20" cy="8" r="4"/><circle cx="8" cy="20" r="4"/><circle cx="20" cy="20" r="4"/></g></svg><span>看山水化作拼豆</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+<main class="wrap" id="gallery">
+<div class="mast"><div><h2 id="galleryTitle">图纸馆</h2><p>点图放大，选下方文字直接下载。</p></div>
+<a class="moreWorks" href="#gallery">全部图纸　→</a>
 <div class="filters"><input type="search" id="query" aria-label="搜索作品" placeholder="作品名或尺寸"><select id="filter" aria-label="按系列找图纸"><option value="">全部作品</option></select><small id="total" role="status"></small></div></div>
 <section id="shelf" aria-label="全部作品"></section>
-<footer>拼豆神　·　上传的照片只在你的设备处理　<a href="./NOTICE.txt">色卡来源</a></footer>
+<div id="extraWorks" hidden></div>
+<footer>拼豆神　·　照片转图在你的设备上完成　<a href="./NOTICE.txt">色卡来源</a></footer>
 </main>
 <template id="entry"><article>
 <a class="peek" target="_blank" rel="noopener"><img loading="lazy" decoding="async" alt=""></a>

@@ -13,7 +13,7 @@ export function setupCoach(colors){
     ['看原图','original','只看这次取景的照片。此时拖动画面只会移动视野，不能改格子。点「叠着改」开始画。'],
     ['叠着改','mix reference under alpha over','把原图垫在图纸下。图纸浓度越低，照片越清楚。擦除一格可以露出底图，导出时这一格仍是空位。'],
     ['看图纸','chart','只看最终的拼豆颜色，选「色号」就能看到实际编号。下载的图纸始终不含底图。'],
-    ['调图与取景','adjust origin scale','在「调图」里放大、拖动小图，选择要做的部分。改取景、格数或色数会重新配色，手工改过的图请先存草稿。'],
+    ['裁剪与取景','adjust origin scale trim crop','用「图片 → 裁剪」拖框，或填四边裁去几格。保留区不重新配色。调格数会重新取样，把手改格跟随位置带过去，缩小可能合并，可点撤销。'],
     ['图纸尺寸','w h lock','格数决定要摆多少颗豆。52 × 52 是 4 块 26 格小板。保持原比例时，快捷数字是最长边格数。'],
     ['最多用色','use-limit limit','例如选 16，自动配色最多用 16 种豆。颜色少更省换色，颜色多能保留更多层次。手动选色不受限制。'],
     ['去杂色','clean use-clean','尝试把孤立的小色点并入相似的邻格。太强可能吃掉眼神光或细线，调完请放大核对。'],
@@ -31,9 +31,9 @@ export function setupCoach(colors){
     ['整色替换','batch from to apply','把全图的一种色号换成另一种，或留空。先看预计影响多少格再确认，一次撤销整组恢复。'],
     ['一键删色','remove','开启后，点图上的一格或底部色条，就会清除全图所有同号格。删错马上点撤销。删完点「结束删色」。'],
     ['色号和坐标','labels axis','色号是买豆和摆豆用的编号。坐标从左上角第 1 行第 1 列开始。密集图可以放大查看。'],
-    ['撤销与重做','undo redo','撤销刚才的一笔或整批修改，重做可以恢复。电脑用 Ctrl Z 和 Ctrl Y。重新配色前先存草稿。'],
+    ['撤销与重做','undo redo','撤销刚才的一笔或整批修改，重做可以恢复。电脑用 Ctrl Z 和 Ctrl Y。裁剪、调比例也能撤销。关闭页面前请保存草稿。'],
     ['保存与打开草稿','open save draft name','保存草稿会下载一份能继续编辑的文件，保留色号和空位，不含照片。下次点打开草稿选它。想要图片请点预览与导出。'],
-    ['下载图纸','proof pos usage a4','正向总图用来摆豆，清单用来备料。A4 是单页高清 PNG。总图包含色号和坐标，下载自带拼豆神水印。'],
+    ['下载图纸','proof pos usage a4','总图用来读色号，清单用来备料。核对正向后，点分区与打印，可选单区、整本 PDF 或制作包。每区右上角能看到它在全图的位置。A4 是单张 PNG。'],
     ['镜像图','pair neg direction proofread','要翻面熨烫时可以选镜像。先检查正向图，没有文字再勾选。只会左右翻转图案，编号仍可正常阅读。'],
     ['夜间模式','theme','切换工作台明暗，不会修改任何豆的颜色。'],
     ['图纸馆','back','浏览公开图纸。点开始制图可以回到当前画布。关闭或刷新网页前，记得保存草稿。'],
@@ -59,7 +59,7 @@ export function setupCoach(colors){
     '<div class="lessons"><button id="mk-play">动手练习</button><button id="mk-manual">工具说明</button></div>'+
     '<section id="mk-school"><h3 id="mk-chapter"></h3><div class="practice"><canvas id="mk-lesson" width="660" height="410" aria-label="双鲤练习画布"></canvas><span id="mk-counts"></span></div>'+
     '<div id="mk-try"></div><p id="mk-explain"></p><div class="mk-actions"><button id="mk-prev">上一步</button><button id="mk-next" class="primary">下一步</button></div></section>'+
-    '<section id="mk-book" hidden><label>查工具<select id="mk-topic" aria-label="选择要了解的工具"></select></label><h3 id="mk-term"></h3><p id="mk-definition"></p><p>电脑把鼠标停在工具上就能看提示。手机长按工具，松手看说明。</p><button class="primary" id="mk-practise">用示例试一次</button></section>'
+    '<section id="mk-book" hidden><label>查工具<select id="mk-topic" aria-label="选择要了解的工具"></select></label><h3 id="mk-term"></h3><p id="mk-definition"></p><p>点顶栏放大镜查找功能，电脑也可按 Alt + Q。手机长按绘图工具看说明。</p><button class="primary" id="mk-practise">用示例试一次</button></section>'
   const canv=el('lesson'),ctx=canv.getContext('2d'),topic=el('topic')
   tips.forEach(([name],i)=>topic.add(new Option(name,i)))
   let step=0,n=26,budget=8,source,model,brush=5,history=[],shown=false

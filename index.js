@@ -1,7 +1,9 @@
-import {setupCoach} from './coach.js?g2'
-import {createDesk} from './creator.js?g3'
+import {valley} from './valley.js?g4'
+import {ribbon} from './ribbon.js?g4'
+import {setupCoach} from './coach.js?g4'
+import {createDesk} from './creator.js?g4'
 import {describeDrawing} from './delivery.js'
-import {paint} from './paint.js'
+import {paint} from './paint.js?g4'
 
 const $=sel=>document.querySelector(sel)
 const mark='./brand.png'
@@ -66,24 +68,42 @@ function printing({colors,fingerprint}){
     throw Error('请先核对正向总图')
   }
 }
-let desk,opened,opening
+let desk,opening
 function route(){
-  const library=location.hash==='#gallery'
-  if(library)$('#maker')?.close()
-  else if(desk&&!$('#maker').open){desk.open();opened=true}
+  const make=location.hash==='#make'
+  const home=!make&&location.hash!=='#gallery'
+  document.body.dataset.scene=home?'home':'gallery'
+  $('#valley').hidden=!home
+  $('#galleryTitle').textContent=home?'精选图纸':'图纸馆'
+  for(const a of document.querySelectorAll('#siteHead nav a'))a.setAttribute('aria-current',a.hash===(home?'#home':'#gallery')?'page':'false')
+  if(make){
+    if(!desk)open()
+    else if(!$('#maker').open)desk.open()
+    return
+  }
+  if($('#maker')?.open){
+    if($('#mk-return').disabled){history.replaceState(null,'','#make');return}
+    for(const dialog of $('#maker').querySelectorAll('dialog[open]'))dialog.close()
+    $('#maker').close()
+  }
+  document.title=home?'拼豆神 · 山水入格':'图纸馆 · 拼豆神'
+  window.scrollTo(0,0)
+  gallery()
 }
 function open(){
-  if(desk){if(location.hash==='#gallery')location.hash='make';route();return}
   if(opening)return
   opening=true
   $('#notice').textContent='正在准备画布…'
-  Promise.all([json('./swatches.json'),fetch('./creator.html?g2').then(r=>{if(!r.ok)throw Error();return r.text()})]).then(async([table,html])=>{
+  Promise.all([json('./swatches.json'),fetch('./creator.html?g4').then(r=>{if(!r.ok)throw Error();return r.text()})]).then(async([table,html])=>{
     const bytes=table.colors.map(c=>[c.code,c.previewHEX,c.membership].join(',')+'\n').join('')
     const sha=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(bytes))
     if(Array.from(new Uint8Array(sha),n=>n.toString(16).padStart(2,'0')).join('')!==table.fingerprint)throw Error('色库校验失败')
-    desk=await createDesk({...table,html,publicSite:true,watermark:mark},printing(table))
+    desk=await createDesk({...table,html,publicSite:true,studio:ribbon,watermark:mark},printing(table))
     setupCoach(table.colors)
-    $('#maker').addEventListener('close',()=>{if(opened&&location.hash!=='#gallery')location.hash='gallery'})
+    $('#maker').addEventListener('close',()=>{
+      if(location.hash==='#make')location.hash='gallery'
+      else document.title=location.hash==='#gallery'?'图纸馆 · 拼豆神':'拼豆神 · 山水入格'
+    })
     $('#notice').textContent=''
     route()
   }).catch(()=>{$('#notice').textContent='画布资源未完整载入，请检查网络后点「开始制图」重试。'}).finally(()=>{opening=false})
@@ -91,7 +111,8 @@ function open(){
 let works=[]
 function renderList(){
   const text=$('#query').value.trim().toLowerCase().replace(/[×X]/g,'x')
-  const list=works.filter(w=>(w.name+w.size+w.series).toLowerCase().includes(text)&&(!$('#filter').value||$('#filter').value===w.series))
+  const front=document.body.dataset.scene==='home'
+  const list=front?works.filter(w=>/^(驯雪|失语|一伞听雨|圣冕)$/.test(w.name)).concat(works).filter((w,i,all)=>all.indexOf(w)===i).slice(0,4):works.filter(w=>(w.name+w.size+w.series).toLowerCase().includes(text)&&(!$('#filter').value||$('#filter').value===w.series))
   $('#total').textContent=works.length?list.length+' 件':''
   const root=$('#shelf')
   root.replaceChildren()
@@ -114,13 +135,13 @@ function renderList(){
 }
 async function gallery(){
   if(!works.length)try{
-    works=await json('./catalog.json')
+    works=await json('./catalog.json?g4')
     for(const f of new Set(works.map(w=>w.series)))$('#filter').add(new Option(f,f))
-    renderList()
-  }catch{$('#shelf').textContent='图纸馆加载失败，请刷新重试。'}
+  }catch{$('#shelf').textContent='图纸馆加载失败，请刷新重试。';return}
+  renderList()
 }
-$('#go').onclick=()=>{if(location.hash==='#gallery')location.hash='make';open()}
+$('#go').onclick=()=>{if(location.hash==='#make')route();else location.hash='make'}
 $('#query').oninput=$('#filter').onchange=renderList
-window.addEventListener('hashchange',()=>{if(location.hash==='#gallery'){route();gallery()}else open()})
-if(location.hash==='#gallery')gallery()
-else open()
+window.addEventListener('hashchange',route)
+valley()
+route()

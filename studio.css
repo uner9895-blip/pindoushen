@@ -1,0 +1,308 @@
+/* A full-bleed river scroll at the entrance. The drafting surface stays neutral. */
+:root{--paper:#f6f3eb;--base:#193338;--rust:#904331;--muted:#576864;--serif:"Songti SC","Noto Serif CJK SC","STSong","SimSun",serif}
+html:has(#maker[open]){overflow:hidden}
+#siteHead{position:relative;z-index:2}
+#siteHead .wrap,.prologue{width:min(1380px,88%)}
+#siteHead .wrap{justify-content:space-between}
+#siteHead nav,.siteName,#siteHead nav a{display:flex;align-items:center;gap:clamp(16px,3vw,44px)}
+.siteName{gap:13px}
+.siteName b{font-size:25px;font-weight:500;letter-spacing:.19em}
+.stamp{display:inline-block;padding:4px 5px;background:#ae3928;color:#fff8e4;border:1px solid #cc7762;outline:1px solid #f5d5bcad;outline-offset:-4px;font:600 15px/1.1 var(--serif);transform:rotate(-3deg);border-radius:2px}
+#siteHead nav a{height:42px;font-size:15px}
+#siteHead [aria-current=page]{border-bottom:1px solid currentColor}
+#siteHead nav a:hover{opacity:.78}
+#go{padding:9px 18px;gap:14px}
+#notice:not(:empty){position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:3;background:var(--paper);color:var(--base);padding:12px 16px;width:max-content;max-width:90vw;box-shadow:0 6px 20px #102a3640}
+[data-scene=home] #siteHead{position:absolute;inset:0 0 auto;color:#fcf5e4;border-color:#fff2d52b}
+[data-scene=home] #siteHead .wrap{height:clamp(75px,10svh,100px)}
+[data-scene=home] #go{background:#09212a3d;color:#ffebc2;border:1px solid #ecd39a96}
+[data-scene=home] #go:hover{background:#f5d29e;color:#182b35}
+#valley{height:143svh;min-height:640px;background:#091e2c;color:#fff4df;position:relative;isolation:isolate}
+.scene{position:sticky;top:0;height:100svh;min-height:480px;overflow:hidden}
+.scene picture,.scene img,#tapestry,.breath{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+#tapestry{opacity:0;transition:opacity .46s ease}
+.breath{background:linear-gradient(90deg,#0014208c,transparent 61%),linear-gradient(0deg,#06171dd9,transparent 22%,transparent 73%,#06182688);pointer-events:none}
+.prologue{position:relative;height:100%;display:flex;flex-direction:column;justify-content:center;padding-top:2svh}
+.script{margin-left:4%;align-self:start;text-shadow:0 2px 22px #071a28a3;animation:enterScene .74s ease-out both}
+.cue{letter-spacing:.34em;color:#f4d5a5;font-size:14px;display:flex;align-items:center;gap:18px}
+.cue i{width:42px;height:1px;background:#dfbb89}
+#riverTitle{margin:clamp(14px,3svh,40px) 0 20px -.03em;font:500 clamp(80px,min(8.6vw,13svh),142px)/1.05 var(--serif);letter-spacing:.14em}
+#riverTitle span{display:block;color:#fed697;margin-left:.94em}
+.script p{font:400 clamp(17px,1.44vw,24px)/1.5 var(--serif);letter-spacing:.16em}
+.river-actions,.sceneFoot{display:flex;align-items:center;gap:32px}
+.river-actions{margin-top:clamp(22px,5svh,58px)}
+.river-actions a{font-size:16px;letter-spacing:.08em;padding:11px 0;display:flex;gap:17px;align-items:center}
+.river-actions a:first-child{color:#222c29;background:#f7d49b;padding:13px 25px;text-shadow:none;border-radius:2px}
+.river-actions a:last-child{border-bottom:1px solid #efd8aca6}
+.river-actions span{transition:transform .25s}
+.river-actions a:hover span{transform:translateX(4px)}
+.sceneFoot{position:absolute;inset:auto 0 max(26px,5svh);justify-content:space-between;font-size:14px;color:#ffefce}
+.sceneFoot button{gap:10px;letter-spacing:.08em;min-height:44px}
+#toWorks i{width:1px;height:27px;background:linear-gradient(#f5d39814,#ffdda1)}
+#weave{padding:10px 17px;background:#0c232ab8;border:1px solid #c6bfa577;border-radius:3px;backdrop-filter:blur(8px)}
+#weave svg{width:21px;color:#fcd293}
+#weave[aria-pressed=true] svg{transform:rotate(45deg)}
+#gallery{padding:0 0 3rem}
+.mast{padding:38px 0 25px}
+.mast h2{font-size:34px;font-weight:500;letter-spacing:.1em}
+.mast p{padding-top:6px;font-size:14px}
+[data-scene=home] .mast :is(p,.filters),[data-scene=gallery] .moreWorks{display:none}
+.moreWorks{color:var(--rust);padding:10px 0}
+.peek{background:#e8e4d9}
+.meta h2{font-weight:500;letter-spacing:.06em}
+.meta small{font-variant-numeric:tabular-nums}
+.filters :is(input,select){border-radius:4px}
+#maker{--panel:#fbf9f4;--tint:#e9efeb;--edge:#23382b24;--quiet:#485c58;--ink:#193b3b;--active:#1c5550;--signal:#9a452b;font:14px/1.5 "Microsoft YaHei",sans-serif}
+#maker :is(input:not([type=range],[type=checkbox]),select,.mk-seg,button){border-radius:5px}
+#maker button{transition:background-color .15s,color .15s}
+#maker button:active:not(:disabled){transform:translateY(1px)}
+#maker .mk-tools{gap:3px}
+#maker .mk-tools button{min-height:36px;padding:5px 8px;font-size:14px}
+#maker .mk-tools svg{display:block;pointer-events:none;width:17px;height:17px}
+#maker .mk-tools button[aria-pressed=true]{font-weight:600}
+#maker .mk-tools #mk-ink{border-radius:6px;min-width:43px}
+#maker .mk-compare{padding-bottom:8px}
+#maker .mk-viewport{background-color:#e7e9e5;background-image:radial-gradient(#35544a23 .7px,transparent 1px);background-size:12px 12px}
+#maker .mk-caption b{font:600 16px/1.6 var(--serif);letter-spacing:.06em}
+#maker .mk-brush{background:var(--tint);border-radius:5px;padding:8px 11px}
+#maker #mk-selected{font-size:21px}
+#maker #mk-swatch{border-radius:4px}
+#maker #mk-list{gap:8px 7px}
+#maker #mk-list button{font-size:12px;font-variant-numeric:tabular-nums}
+#maker #mk-list button i{border-radius:5px;line-height:35px}
+#maker .deskTips{border-top:1px solid var(--edge);padding:9px 0;font-size:13px;color:var(--quiet)}
+#maker .deskTips summary{cursor:pointer;font-size:14px;color:var(--ink)}
+#maker .deskTips[open] summary{margin-bottom:8px}
+#maker .mk-ribbon{background:var(--panel)}
+#maker .mk-readout{font-variant-numeric:tabular-nums}
+#maker .mk-side #mk-batch{border-color:var(--edge)}
+#maker #mk-views [aria-pressed=true]{box-shadow:none}
+#maker dialog,.userRoom{border-radius:9px}
+#maker dialog::backdrop,.userRoom::backdrop{background:#071c23aa}
+@media(min-width:881px) and (min-height:521px){
+ #maker .mk-tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;min-height:51px}
+ #maker .mk-tools>*{flex:none}
+ #maker .mk-tools{padding:6px 12px}
+ #maker .mk-body{grid-template-columns:clamp(218px,18vw,278px) minmax(0,1fr) clamp(226px,19.3vw,305px)}
+ #maker.quiet .mk-body{grid-template-columns:clamp(218px,18vw,278px) minmax(0,1fr)}
+ #maker .mk-view{padding:4px 14px}
+ #maker .mk-side{padding:14px}
+ #maker #mk-undo{margin-left:auto}
+ #maker .mk-in{padding-top:12px}
+ #maker .mk-seg button{min-width:0}
+ #maker .mk-tools button:not(#mk-ink){padding-inline:6px}
+ #maker .mk-in #mk-origin{border-radius:6px}
+}
+@media(min-width:881px) and (max-width:1380px){
+ #maker .mk-tools button[data-tool]{flex-direction:column;font-size:12px;gap:2px;padding:2px 6px}
+ #maker .mk-tools{gap:1px;padding-inline:5px}
+ #maker .mk-tools label{font-size:12px}
+ #maker .mk-tools button{padding-inline:4px}
+}
+@media(max-width:880px),(max-height:520px){
+ #maker .mk-tools{padding:4px 7px}
+ #maker .mk-tools button[data-tool]{flex-direction:column;gap:1px;font-size:12px;min-width:40px;padding:2px 4px}
+ #maker .mk-tools svg{height:18px}
+ #maker .mk-tools #mk-ink{min-width:65px}
+ #maker .mk-tools label{font-size:12px}
+ #maker .mk-compare{padding:2px 8px 5px}
+ #maker .mk-view{padding-block:2px}
+}
+@media(max-width:700px){
+ #siteHead .wrap,.prologue{width:91%}
+ .siteName{gap:8px}
+ .siteName b{font-size:19px;letter-spacing:.1em}
+ .stamp{font-size:12px}
+ #siteHead nav{gap:14px}
+ #siteHead nav a{font-size:14px}
+ #siteHead nav a:first-child{display:none}
+ #go{padding:7px 10px;font-size:14px;gap:5px}
+ .script{margin-left:2%}
+ #riverTitle{font-size:clamp(68px,20vw,98px)}
+ .script p{font-size:17px;letter-spacing:.08em}
+ .river-actions{gap:25px}
+ .river-actions a{gap:8px;font-size:15px}
+ .river-actions a:first-child{padding:12px 18px}
+ .sceneFoot{font-size:13px;gap:8px}
+ #weave{padding:7px 10px;font-size:12px}
+ .sceneFoot button{letter-spacing:0}
+ .mast{gap:14px;padding:22px 0 16px}
+ .mast h2{font-size:28px}
+}
+@media(max-width:530px){
+ .prologue{padding-top:0}
+ #valley{height:131svh}
+ #siteHead nav:has(#my-space:not([hidden])) #go{display:none}
+}
+@media(max-height:580px) and (orientation:landscape){
+ .scene{min-height:350px}
+ #valley{min-height:460px}
+ #siteHead .wrap,[data-scene=home] #siteHead .wrap{height:58px}
+ .cue,#toWorks,.script p{display:none}
+ #riverTitle{font-size:60px}
+ #riverTitle span{display:inline;margin:0}
+ .sceneFoot{justify-content:end;bottom:12px}
+ #maker .mk-tools button[data-tool]{flex-direction:row}
+}
+@keyframes enterScene{from{opacity:.85;transform:translateY(6px)}}
+#maker .mk-desk{grid-template-rows:auto minmax(0,1fr) auto auto auto}
+#maker .commandBand,#maker .commandPanels{min-width:0}
+#maker .commandLine{display:flex;align-items:center;background:var(--tint);padding-inline:15px;gap:15px;border-bottom:1px solid var(--edge)}
+#maker .tabs{position:relative;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+#maker .tabs button{flex-shrink:0;padding:0 clamp(14px,1.55vw,28px);border-radius:0;font-size:15px;min-height:40px;border-bottom:3px solid transparent}
+#maker #searchAction{margin-left:auto;color:var(--quiet);background:var(--field);border:1px solid var(--edge);min-height:30px;padding:2px 10px;gap:10px;font-size:13px;min-width:220px;justify-content:start}
+#searchAction svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;fill:none}
+#searchAction kbd{margin-left:auto;opacity:.82}
+#maker .bandTools{display:flex;align-items:center;gap:5px;padding:5px 16px;overflow-x:auto;scrollbar-width:thin;min-height:53px;border-bottom:1px solid var(--edge)}
+#maker .bandTools>*{white-space:nowrap;flex:none}
+#maker .bandTools button{padding:5px 14px;border-radius:5px;min-height:37px;gap:6px}
+#maker .bandTools button:not([aria-pressed=true]):enabled:hover{background:var(--tint);color:var(--signal)}
+#maker .bandTools #mk-trim{border-inline:1px solid var(--edge);border-radius:0;padding-inline:13px}
+#maker .mk-compare{padding:5px 10px}
+#maker .mk-tools button[data-tool]{flex-direction:row;font-size:14px;gap:6px}
+#maker #findAction,#maker #cropArea{background:var(--panel);color:var(--ink);width:min(660px,96vw);padding:20px;overflow:auto;overscroll-behavior:contain}
+#maker #findAction{width:min(528px,95vw)}
+#maker .historyKeys{display:flex;gap:12px;margin-left:auto}
+#maker .historyKeys button{color:var(--ink)}
+@media(max-width:880px){#maker .tabs button{padding:2px 5px}}
+@media(max-width:700px){
+ .breath{background:linear-gradient(90deg,#061b27be,#061b2725 85%),linear-gradient(0deg,#06171dcb,transparent 28%,transparent 72%,#06182666)}
+}
+@media(min-width:881px){
+ #maker .mk-side #mk-list{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));padding-inline:4px}
+ #maker .mk-compare{padding:3px 10px}
+}
+#maker #actionQuery{width:100%;margin:14px 0;padding:10px}
+#maker .actionResults{overflow:auto;max-height:52dvh}
+#maker .actionResults button{justify-content:space-between;width:100%;font-size:16px;padding:10px 14px;border-bottom:1px solid var(--edge)}
+#maker .actionResults button:hover,#maker .actionResults button:focus-visible{background:var(--tint)}
+#maker .actionResults small{color:var(--signal)}
+.crop-preview{margin-top:12px;background:#1a3037;border-radius:5px;overflow:hidden}
+.crop-preview canvas{width:100%;height:clamp(180px,46dvh,515px);cursor:crosshair;display:block;touch-action:none}
+#maker .clip-pad,#maker .clip-shape{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+#maker .clip-shape button{padding:4px 11px;background:var(--tint)}
+#maker .clip-shape button:last-child{margin-left:auto}
+#maker #cropArea .clip-pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#maker #cropArea .clip-pad label{display:grid;gap:4px;min-width:0}
+#maker #cropArea .clip-pad input{width:100%;min-width:0;text-align:center;box-sizing:border-box;padding:6px 2px}
+@media(max-width:1120px){
+ #maker .bandTools{padding-inline:6px;gap:2px}
+ #maker .bandTools button{padding-inline:8px}
+}
+@media(max-width:880px),(max-height:520px){
+ #maker .commandLine{padding-inline:5px;gap:3px}
+ #maker .tabs{justify-content:space-evenly;flex:1;gap:0}
+ #maker .tabs button{padding:3px 6px;font-size:14px;min-height:36px}
+ #maker #searchAction{min-width:35px;padding:6px;justify-content:center;background:transparent;border:none}
+ #maker #searchAction :is(kbd,span){display:none}
+ #maker .bandTools{padding:3px 6px;gap:3px;min-height:48px}
+ #maker .bandTools button{font-size:13px;padding:4px 9px}
+ #maker .mk-tools button[data-tool],#maker .mk-tools #mk-trim{flex-direction:column;font-size:12px;gap:1px;min-width:41px;padding:1px 3px}
+ #maker .mk-compare{padding:3px 8px}
+ #maker #cropArea{padding:12px}
+ #maker .clip-pad label{display:block;font-size:13px}
+ #maker .clip-shape{gap:3px}
+ #maker .clip-shape button{padding-inline:6px;font-size:13px}
+}
+@media(max-width:380px){
+ #maker .tabs button{padding:2px 4px;font-size:13px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #maker .mk-desk{grid-template-rows:auto minmax(0,1fr) auto auto}
+ #maker .mk-tools button[data-tool],#maker .mk-tools #mk-trim{flex-direction:row}
+ #maker .bandTools{min-height:34px;padding-block:0}
+ #maker .commandLine button,#maker .bandTools button{min-height:29px}
+}
+@media(prefers-reduced-motion:reduce){#valley{height:100svh;min-height:480px}.script{animation:none}#tapestry{transition:none}}
+/* Commands replace the old branding strip. The active tools and history share row two. */
+#maker[open]{grid-template-rows:auto minmax(0,1fr)}
+#maker .commandBand{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto}
+#maker .commandLine{grid-column:1/-1;min-width:0;background:#103235;color:#fff4e0;gap:10px;padding:0 14px}
+#maker .commandLine .tabs{flex:0 1 auto}
+#maker .tabs button{color:#eaf1eb;font-size:15px;min-height:48px;padding-inline:clamp(13px,1.5vw,25px);font-weight:500}
+#maker .tabs button:focus:not(:focus-visible){outline:none}
+#maker .tabs button:hover{color:#ffe1ac;background:#ffffff10}
+#maker .tabs button[aria-selected=true]{color:#ffde9d;background:#ffffff0d;border-color:#edbc77;font-weight:600}
+#maker .commandLine #searchAction{margin:0 0 0 auto;min-width:clamp(150px,16vw,270px);color:#f2e8d7;background:#ffffff12;border:1px solid #fff3;border-radius:5px;min-height:32px}
+#maker .quick{display:flex;align-items:center;gap:14px;margin-left:10px}
+#maker .quick button{color:#fff7e9;font-size:14px;white-space:nowrap;min-height:34px;padding:4px}
+#maker .quick button:hover{color:#ffdf9c}
+#maker .quick #mk-proof{padding-inline:15px;background:#f6d59b;color:#372813;font-weight:600}
+#maker .historyKeys{align-items:center;gap:13px;border-bottom:1px solid var(--edge);padding:0 15px}
+#maker .historyKeys button{font-size:14px;margin:0}
+#maker .bandTools{scrollbar-width:thin}
+#maker .bandTools #mk-back{outline-offset:-3px}
+#maker .bandTools #mk-back:focus:not(:focus-visible){outline:none}
+#maker .commandPanels #mk-help{color:var(--ink)}
+#maker .bandTools button,.quick button{white-space:nowrap}
+@media(max-width:1110px){
+ #maker .commandLine{padding-inline:5px;gap:7px}
+ #maker .tabs button{padding-inline:12px}
+ #maker .commandLine #searchAction{min-width:40px;justify-content:center}
+ #searchAction kbd{display:none}
+ #maker .quick{gap:6px;margin-left:0}
+}
+@media(max-width:880px){
+ #maker .tabs{gap:0}
+ #maker .tabs button{padding-inline:8px;font-size:14px;min-height:42px}
+ #maker .commandLine #searchAction{border:none;background:transparent;min-width:32px}
+ #maker .historyKeys{display:flex;gap:2px;padding-inline:4px}
+ #maker .historyKeys :is(#mk-undo,#mk-redo){color:var(--ink);font-size:0;width:32px;padding:0}
+ #maker .historyKeys #mk-undo::before{content:'↶';font-size:21px}
+ #maker .historyKeys #mk-redo::before{content:'↷';font-size:21px}
+ #maker .quick #mk-save{display:none}
+}
+@media(max-width:660px){
+ #maker .commandBand{grid-template-columns:minmax(0,1fr) auto}
+ #maker .commandLine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;padding-inline:6px}
+ #maker .tabs{grid-column:1/-1;grid-row:2;justify-content:space-between}
+ #maker .tabs button{min-height:36px;padding-inline:clamp(4px,1.5vw,10px);font-size:14px}
+ #maker .commandLine #searchAction{margin:0;min-width:0;justify-content:start;background:#ffffff13;border:1px solid #ffffff24;width:100%;min-height:30px;padding:4px 6px;gap:6px}
+ #maker #searchAction span{display:inline;font-size:12px}
+ #maker .quick{margin-left:9px;gap:7px;padding-block:3px}
+ #maker .quick :is(#mk-import,#mk-proof,#mk-save){display:inline-flex;font-size:13px;padding:3px 5px}
+ #maker .clip-shape{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:3px}
+ #maker .clip-shape button{padding-inline:3px;font-size:12px;white-space:nowrap}
+ #maker .historyKeys{padding:0 3px;background:var(--tint)}
+ #maker .bandTools{padding-inline:5px;scrollbar-width:none}
+ #maker .bandTools button[data-tool]{min-width:39px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #maker .commandLine{display:flex}
+ #maker .commandLine #searchAction{width:30px;min-width:28px}
+ #maker #searchAction span{display:none}
+ #maker .quick :is(#mk-import,#mk-save){display:none}
+ #maker .commandLine .tabs{flex:1}
+ #maker .commandLine .tabs button{font-size:13px;padding-inline:4px}
+}
+#maker #packPanel{padding:22px;width:min(95vw,950px);max-height:95dvh;background:var(--panel);color:var(--ink);overflow:auto}
+#maker #packPanel .mk-caption{margin-bottom:15px}
+.kitGrid{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center}
+.kitGrid>*{min-width:0}
+.mapView{position:relative;margin:auto;min-width:1px;max-width:min(490px,calc(380px * var(--ratio)))}
+.mapView canvas,#mapKeys{width:100%;height:100%;position:absolute;inset:0}
+#maker #mapKeys button{position:absolute;font-size:clamp(12px,2vw,18px);padding:0;min-width:0;min-height:0;border-radius:0;background:transparent;color:white;font-weight:bold;text-shadow:0 1px 4px #000,0 0 8px #000;overflow:hidden;border:1px solid #fff9}
+#maker #mapKeys button[aria-pressed=true]{border:3px solid #ffce80;color:#fff4d6}
+#areaText{text-align:center;margin-top:12px;font-weight:600}
+#maker .kitSettings label{display:flex;align-items:center;white-space:normal;gap:10px;margin-bottom:10px}
+#maker .kitSettings :is(select,input[type=number]){flex:1;width:0;font-size:14px;padding:7px}
+#customBox,.kitLinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#maker .kitLinks button{border:1px solid var(--edge);padding:9px 4px;font-size:14px}
+#maker .kitLinks button:not(.primary){background:var(--tint)}
+#maker .verifyRelease{margin-top:19px}
+#maker #kitNote,#maker #sheetCount{margin:10px 0}
+#maker #packStatus{color:var(--signal);padding-top:12px;font-weight:600}
+#maker #stopPack{color:var(--signal);border-bottom:1px solid}
+#maker .tabs button:focus-visible{outline:1px solid #ecd49c;outline-offset:-3px}
+#maker #mk-review #mk-more{margin:3px 0}
+@media(max-width:690px){
+ #maker #packPanel{padding:13px}
+ .kitGrid{grid-template-columns:1fr;gap:12px}
+ .mapView{max-width:min(80vw,calc(220px * var(--ratio)))}
+ #maker .kitLinks button{padding:6px 4px}
+ #maker #mk-review .mk-scroll{min-height:120px}
+ #maker #mk-review[open]{display:block}
+ #maker #mk-review .mk-scroll{height:clamp(140px,35dvh,330px)}
+ #maker #mk-review #mk-progress{min-height:1.6em}
+}
+@media(min-width:691px) and (max-height:650px){#maker #mk-review[open]{display:block}.mk-scroll{height:35dvh;min-height:165px}}
