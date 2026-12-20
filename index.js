@@ -135,13 +135,43 @@ function open(){
   }).catch(()=>{$('#notice').textContent='画布资源未完整载入，请检查网络后点「开始制图」重试。'}).finally(()=>{opening=false})
 }
 let works=[]
+function ballSeries(root,members){
+  const card=document.createElement('button')
+  card.type='button';card.className='collectionCard'
+  card.innerHTML='<span class="albumCovers"></span><strong>精灵球合集</strong><small></small>'
+  for(const i of [0,1,2,3]){
+    if(!members[i])break
+    const img=document.createElement('img')
+    img.src=members[i].thumb;img.alt='';img.loading='lazy'
+    card.firstChild.append(img)
+  }
+  card.lastChild.textContent=members.length+' 款 · 选择款式  ↗'
+  const modal=document.createElement('dialog')
+  modal.className='album';modal.setAttribute('aria-label','精灵球合集')
+  modal.innerHTML='<div class="albumHead"><strong>精灵球合集</strong><input aria-label="查找球款" type="search" placeholder="查找球款"><button type="button">返回</button></div><div class="albumList"></div><p hidden>未找到这一款</p>'
+  const input=modal.querySelector('input'),grid=modal.querySelector('.albumList')
+  input.oninput=()=>{
+    let n=0
+    for(const item of grid.children){
+      item.hidden=!item.querySelector('h2').textContent.includes(input.value.trim())
+      if(!item.hidden)n++
+    }
+    modal.querySelector('p').hidden=!!n
+  }
+  modal.querySelector('button').onclick=()=>modal.close()
+  card.onclick=()=>{modal.showModal();modal.scrollTop=0;modal.querySelector('button').focus({preventScroll:true})}
+  root.append(card,modal)
+  return grid
+}
 function renderList(){
   const text=$('#query').value.trim().toLowerCase().replace(/[×X]/g,'x')
   const front=document.body.dataset.scene==='home'
-  const list=front?works.filter(w=>/^(驯雪|失语|一伞听雨|圣冕)$/.test(w.name)).concat(works).filter((w,i,all)=>all.indexOf(w)===i).slice(0,4):works.filter(w=>(w.name+w.size+w.series).toLowerCase().includes(text)&&(!$('#filter').value||$('#filter').value===w.series))
+  const list=front?works.filter(w=>/^(驯雪|失语|一伞听雨|圣冕)$/.test(w.name)).concat(works).filter((w,i,all)=>all.indexOf(w)===i).slice(0,4):works.filter(w=>(w.name+w.size+w.series+(w.series==='迷你立体球'?'精灵球合集':'')).toLowerCase().includes(text)&&(!$('#filter').value||$('#filter').value===w.series))
   $('#total').textContent=works.length?list.length+' 件':''
   const root=$('#shelf')
   root.replaceChildren()
+  const balls=front?[]:list.filter(w=>w.series==='迷你立体球')
+  let album
   for(const w of list){
     const card=$('#entry').content.firstElementChild.cloneNode(true)
     const q=s=>card.querySelector(s)
@@ -155,13 +185,16 @@ function renderList(){
       a.textContent=label;a.href=w[k];a.download=w.name+'_'+w.size+'_'+label+'.png'
       q('.links').append(a)
     }
-    root.append(card)
+    if(balls.length>1&&w.series==='迷你立体球'){
+      album??=ballSeries(root,balls)
+      album.append(card)
+    }else root.append(card)
   }
   if(!list.length)root.textContent=works.length?'没找到这件作品，请换个关键词。':'图纸整理中'
 }
 async function gallery(){
   if(!works.length)try{
-    works=await json('./catalog.json?g4')
+    works=await json('./catalog.json?sets1')
     for(const f of new Set(works.map(w=>w.series)))$('#filter').add(new Option(f,f))
   }catch{$('#shelf').textContent='图纸馆加载失败，请刷新重试。';return}
   renderList()
