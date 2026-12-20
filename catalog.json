@@ -280,14 +280,6 @@
   "list": "./books/034-list.png"
  },
  {
-  "name": "钻石荷花·翻盖盒",
-  "size": "10 片",
-  "series": "立体拼豆",
-  "normal": "./books/035-normal.png",
-  "thumb": "./books/035.webp",
-  "list": "./books/035-list.png"
- },
- {
   "name": "精灵球",
   "size": "38x23",
   "series": "迷你立体球",
@@ -590,12 +582,5 @@
   "normal": "./books/073-normal.png",
   "thumb": "./books/073.webp",
   "list": "./books/073-list.png"
- },
- {
-  "name": "3D 盆景树",
-  "size": "9 色参考",
-  "series": "立体拼豆",
-  "list": "./books/074-list.png",
-  "thumb": "./books/074.webp"
  }
 ]
