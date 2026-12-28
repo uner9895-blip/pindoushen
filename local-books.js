@@ -92,7 +92,7 @@ export function saveTask(id,task){
     const meta=await result(books.get(id))
     check(meta&&task.done>=0&&task.done<=meta.count&&task.mask.length===meta.w*meta.h,'进度不符合图纸尺寸')
     const next={...task,version:task.version+1}
-    tasks.put(next,id);books.put({...meta,progress:task.done},id)
+    tasks.put(next,id);books.put({...meta,progress:task.done,touched:Date.now()},id)
     return next
   },'readwrite')
 }

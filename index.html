@@ -3,49 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#113639">
+<meta name="theme-color" content="#0a1c2c">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>拼豆神 · 制图与图纸馆</title>
 <link rel="icon" href="./brand.png">
-<link rel="stylesheet" href="./gallery.css?sets1">
+<link rel="preload" href="./river-type.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./gallery.css?g4">
 <link rel="stylesheet" href="./creator.css?g4">
 <link rel="stylesheet" href="./studio.css?g6">
-<script type="module" src="./index.js?sets1"></script>
+<link rel="stylesheet" href="./exhibition.css?ink1">
+<link rel="stylesheet" href="./bench.css">
+<link rel="stylesheet" href="./frost.css">
+<link rel="stylesheet" href="./workroom.css">
+<link rel="stylesheet" href="./members/panel.css"><script type="module" data-member-mail="online" src="./members/panel.js"></script>
 </head>
 <body data-scene="home">
 <header id="siteHead"><div class="wrap">
-<a class="siteName" href="#home" aria-label="拼豆神首页"><span class="stamp" aria-hidden="true">拼<br>豆</span><b>拼豆神</b></a>
-<nav aria-label="主导航"><a href="#home">首页</a><a href="#gallery">图纸馆</a><button id="my-space" hidden>登录 / 注册</button><button class="primary" id="go">进入制图室 <span aria-hidden="true">↗</span></button></nav></div></header>
+  <a class="siteName" href="#home" aria-label="拼豆神首页"><svg class="hallSeal" viewBox="0 0 44 44" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="9" fill="#b83c26"/>
+    <g fill="none" stroke="#fff0ce"><rect x="4" y="4" width="36" height="36" rx="7" stroke-width=".8"/>
+    <g stroke-width="3.5"><circle cx="15" cy="15" r="4.5"/><circle cx="15" cy="29" r="4.5"/><circle cx="29" cy="29" r="4.5"/></g>
+    <path fill="#fff2d3" stroke="none" d="M29 7Q30 14 36 15Q30 16 29 23Q28 16 21 15Q28 14 29 7Z"/></g></svg>
+  <b>拼豆神</b></a>
+  <nav aria-label="主导航"><a href="#home">首页</a><a href="#gallery">图纸馆</a><a href="#bench" id="openBench">拼豆台</a><button id="my-space" hidden>登录 / 注册</button><button class="primary" id="go" disabled>进入制图室 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4 M5 4H16V15"/></svg></button></nav>
+</div></header>
 <p id="notice" role="status"></p>
 <section id="valley" aria-labelledby="riverTitle">
   <div class="scene">
-    <picture><source media="(max-width:680px)" srcset="./river-dawn-mobile.webp"><img id="dawn" alt="" src="./river-dawn.webp" fetchpriority="high"></picture>
-    <canvas id="tapestry" hidden aria-hidden="true"></canvas>
+    <div class="panorama">
+      <picture><source media="(max-aspect-ratio:1/1)" srcset="./night-scroll.webp"><img id="dawn" alt="青绿江山间，锦鲤跃过一轮金月" src="./night-river.webp" fetchpriority="high"></picture>
+    </div>
     <div class="breath"></div>
+    <div id="beyond" hidden>
+      <div class="mount">
+        <a id="workLens" target="_blank" rel="noopener" aria-label="查看精选作品完整图纸"><img id="firstPlate" alt=""></a>
+      </div>
+      <div class="caption"><span class="cue"><i></i>图纸馆精选</span><h2></h2><p></p>
+        <a href="#gallery">浏览全部作品 <span>→</span></a>
+      </div>
+    </div>
+    <canvas id="tapestry" hidden aria-hidden="true"></canvas>
     <div class="wrap prologue">
       <div class="script">
         <div class="cue"><i></i>拼豆创作工坊</div>
-        <h1 id="riverTitle">山水<span>入格</span></h1>
-        <p>循一线江光，拼一幅自己的山河。</p>
-        <div class="river-actions"><a href="#make">开始制图 <span>↗</span></a><a href="#gallery">逛图纸馆 <span>→</span></a></div>
+        <h1 id="riverTitle" aria-label="万象入格"><b>万</b><b>象</b><b>入</b><b>格</b><em aria-hidden="true">拼<br>豆</em></h1>
+        <p>把喜欢的画面，拼成自己的作品。</p>
+        <div class="river-actions"><a href="#make">开始制图 <svg aria-hidden="true" viewBox="0 0 26 20"><path d="M1 10H24L16 3M24 10 16 17"/></svg></a>
+          <a href="#gallery">逛图纸馆<span aria-hidden="true">↗</span></a></div>
       </div>
-      <div class="sceneFoot"><button id="toWorks"><i></i>向下看作品</button>
-        <button id="weave" aria-pressed="false"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3"><circle cx="8" cy="8" r="4"/><circle cx="20" cy="8" r="4"/><circle cx="8" cy="20" r="4"/><circle cx="20" cy="20" r="4"/></g></svg><span>看山水化作拼豆</span></button>
+      <div class="sceneFoot"><button id="toWorks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg>向下看作品</button>
+        <div class="trace">
+          <button id="journey" aria-label="播放从锦鲤到图纸的动画"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2 14 8 4 14Z"/><path d="M3 2h3v12H3zM10 2h3v12h-3z"/></svg><span>播放</span></button>
+          <span id="sceneIndex" aria-hidden="true">01</span><i aria-hidden="true"></i><span aria-hidden="true">03</span>
+        </div>
+        <button id="weave" aria-pressed="false"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.7"><circle cx="8" cy="8" r="4"/><circle cx="20" cy="8" r="4"/><circle cx="8" cy="20" r="4"/><circle cx="20" cy="20" r="4"/></g></svg><span>看拼豆效果</span></button>
       </div>
     </div>
   </div>
 </section>
 <main class="wrap" id="gallery">
-<div class="mast"><div><h2 id="galleryTitle">图纸馆</h2><p>点图放大，选下方文字直接下载。</p></div>
-<a class="moreWorks" href="#gallery">全部图纸　→</a>
-<div class="filters"><input type="search" id="query" aria-label="搜索作品" placeholder="作品名或尺寸"><select id="filter" aria-label="按系列找图纸"><option value="">全部作品</option></select><small id="total" role="status"></small></div></div>
+<div class="mast"><div class="hallName"><h2 id="galleryTitle">图纸馆</h2><small id="total" role="status"></small></div>
+<a class="moreWorks" href="#gallery">全部图纸 <span aria-hidden="true">↗</span></a>
+<div class="filters"><label class="hallFind"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.3"/><path d="m15.5 15.5 6 6"/></svg><input type="search" id="query" aria-label="搜索作品" placeholder="搜作品名或尺寸"></label><select id="filter" aria-label="按系列找图纸"><option value="">全部作品</option></select></div></div>
+<div id="seriesNav" role="group" aria-label="按题材浏览"></div>
 <section id="shelf" aria-label="全部作品"></section>
 <div id="extraWorks" hidden></div>
-<footer>拼豆神　·　照片转图在你的设备上完成　<a href="./NOTICE.txt">色卡来源</a></footer>
+<footer><span>拼豆神</span><span>照片只在本机处理　<a href="./NOTICE.txt">色卡来源</a>　<a href="./river-type-OFL.txt">字体许可</a></span></footer>
 </main>
 <template id="entry"><article>
-<a class="peek" target="_blank" rel="noopener"><img loading="lazy" decoding="async" alt=""></a>
+<a class="peek" target="_blank" rel="noopener"><img loading="lazy" decoding="async" alt=""><span aria-hidden="true">看原图 ↗</span></a>
 <div class="meta"><h2></h2><small></small></div><div class="links"></div>
 </article></template>
 <noscript>需要打开浏览器的 JavaScript 功能。</noscript>

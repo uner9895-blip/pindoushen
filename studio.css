@@ -355,46 +355,68 @@ html:has(#maker[open]){overflow:hidden}
  #maker #mk-start .mk-seg{grid-template-columns:repeat(4,minmax(0,1fr))}
  #maker .mk-view:has(#mk-wall:not([hidden])){flex-wrap:wrap}
 }
-#maker .studioLab{width:min(97vw,1080px);padding:20px;max-height:95dvh;overflow:auto;overscroll-behavior:contain;color:var(--ink);background:var(--panel)}
-#maker .studioLab header,#maker .labBar,#maker .studioLab label,#maker #crDims{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#maker .studioLab header{border-bottom:1px solid var(--edge);padding-bottom:10px}
-#maker .studioLab header button{margin-left:auto}
-#maker .studioLab header span{font-size:14px;color:var(--quiet)}
-#maker .studioLab strong{font:700 24px SimSun,serif}
-#maker .labLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,37%);gap:24px;padding-top:16px}
-#maker .labLayout section{min-width:0;font-size:14px}
-#maker .labStage{display:grid;place-items:center;min-width:0;background:var(--tint);color:var(--quiet);height:clamp(270px,62dvh,630px);padding:8px;overflow:hidden;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-#maker .labStage canvas{display:block;max-width:100%;max-height:100%;touch-action:none}
-#maker #cutCanvas,#maker #crSample{background:repeating-conic-gradient(#b8c3c1 0% 25%,#eff3ee 25% 50%) 0 0/18px 18px;image-rendering:pixelated}
-#maker #cutCanvas{height:auto}
-#maker .studioLab :is(button,input[type=number],input[list]){min-height:38px;font-size:14px;border:1px solid var(--edge);padding:6px 10px}
-#maker .studioLab button[aria-pressed=true]{background:var(--active);color:white}
-#maker .studioLab button:disabled{opacity:.52}
-#maker .studioLab p{font-size:14px;line-height:1.65;margin:8px 0 14px}
-#maker .studioLab label{padding:6px 0;gap:6px}
-#maker .studioLab input[type=range]{flex:1;min-width:78px;accent-color:var(--active)}
-#maker .studioLab input[type=checkbox]{accent-color:var(--active)}
-#maker .studioLab input[type=number]{width:70px}
-#maker #crCode{width:110px;text-transform:uppercase}
-#maker .studioLab .labBar{margin-block:10px;gap:6px}
-#maker .studioLab output[role=status]{display:block;min-height:44px;color:var(--ink);padding:10px;background:var(--tint);margin-block:6px;line-height:1.5}
-#maker .crDetail{display:flex;align-items:center;gap:14px;margin-top:10px}
-#maker #crSample{width:106px;height:106px}
-#maker #crPos{font-size:17px}
-#maker #crEmpty{line-height:2;text-align:center;padding:12px}
-#maker #crApply,#maker #cutApply{width:100%;min-height:44px;margin-top:10px}
-#maker .studioLab [hidden]{display:none!important}
-@media(max-width:1240px){#maker .quick #quickChart{display:none}}
+:is(#maker,#bench) .studioLab{width:min(97vw,1080px);padding:20px;max-height:95dvh;overflow:auto;overscroll-behavior:contain;color:var(--ink);background:var(--panel)}
+:is(#maker,#bench) .studioLab header,:is(#maker,#bench) .labBar,:is(#maker,#bench) .studioLab label,:is(#maker,#bench) #crDims{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+:is(#maker,#bench) .studioLab header{border-bottom:1px solid var(--edge);padding-bottom:10px}
+:is(#maker,#bench) .studioLab header button{margin-left:auto}
+:is(#maker,#bench) .studioLab header span{font-size:14px;color:var(--quiet)}
+:is(#maker,#bench) .studioLab strong{font:700 24px SimSun,serif}
+:is(#maker,#bench) .labLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,37%);gap:24px;padding-top:16px}
+:is(#maker,#bench) .labLayout section{min-width:0;font-size:14px}
+:is(#maker,#bench) .labStage{display:grid;place-items:center;min-width:0;background:var(--tint);color:var(--quiet);height:clamp(270px,62dvh,630px);padding:8px;overflow:hidden;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+:is(#maker,#bench) .labStage canvas{display:block;max-width:100%;max-height:100%;touch-action:none}
+:is(#maker,#bench) #cutCanvas,:is(#maker,#bench) #crSample{background:repeating-conic-gradient(#b8c3c1 0% 25%,#eff3ee 25% 50%) 0 0/18px 18px;image-rendering:pixelated}
+:is(#maker,#bench) #cutCanvas{height:auto}
+:is(#maker,#bench) .studioLab :is(button,input[type=number],input[list]){min-height:38px;font-size:14px;border:1px solid var(--edge);padding:6px 10px}
+:is(#maker,#bench) .studioLab button[aria-pressed=true]{background:var(--active);color:white}
+:is(#maker,#bench) .studioLab button:disabled{opacity:.52}
+:is(#maker,#bench) .studioLab p{font-size:14px;line-height:1.65;margin:8px 0 14px}
+:is(#maker,#bench) .studioLab label{padding:6px 0;gap:6px}
+:is(#maker,#bench) .studioLab input[type=range]{flex:1;min-width:78px;accent-color:var(--active)}
+:is(#maker,#bench) .studioLab input[type=checkbox]{accent-color:var(--active)}
+:is(#maker,#bench) .studioLab input[type=number]{width:70px}
+:is(#maker,#bench) #crCode{width:110px;text-transform:uppercase}
+:is(#maker,#bench) .studioLab .labBar{margin-block:10px;gap:6px}
+:is(#maker,#bench) .studioLab output[role=status]{display:block;min-height:44px;color:var(--ink);padding:10px;background:var(--tint);margin-block:6px;line-height:1.5}
+:is(#maker,#bench) .crDetail{display:flex;align-items:center;gap:14px;margin-top:10px}
+:is(#maker,#bench) #crSample{width:106px;height:106px}
+:is(#maker,#bench) #crPos{font-size:17px}
+:is(#maker,#bench) #crEmpty{line-height:2;text-align:center;padding:12px}
+:is(#maker,#bench) #crApply,:is(#maker,#bench) #cutApply{width:100%;min-height:44px;margin-top:10px}
+:is(#maker,#bench) .studioLab [hidden]{display:none!important}
+#maker #mk-photoActions{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px}
+#maker #mk-photoActions button{flex:1 1 auto;padding:5px;font-size:13px;min-height:36px;background:var(--tint);color:var(--ink)}
+#maker #mk-choices .photoCandidates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#maker #mk-choices .photoCandidates button{display:grid;min-width:0;white-space:normal;gap:10px;padding:10px;font-size:14px}
+#maker #mk-choices .photoCandidates button:hover{border-color:var(--active)}
+#maker #mk-choices canvas{width:100%;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;background:repeating-conic-gradient(#b8c3c1 0% 25%,#eff3ee 25% 50%) 0 0/14px 14px}
+#maker #mk-routeFile{width:min(96vw,525px);overflow-wrap:anywhere}
+@media(min-width:881px) and (max-width:1240px){#maker .commandLine #searchAction{min-width:34px} #maker .commandLine #searchAction :is(span,kbd){display:none}}
+@media(max-width:660px){
+ #maker .commandLine #searchAction{justify-content:center;min-width:28px;padding-inline:2px}
+ #maker .commandLine #searchAction span{display:none}
+ #maker .quick{gap:4px;margin-left:4px}
+ #maker .quick :is(#mk-import,#mk-proof,#quickChart,#mk-save){font-size:13px;padding-inline:3px}
+ #maker #mk-choices .photoCandidates{grid-template-columns:1fr}
+ #maker #mk-choices .photoCandidates button{grid-template-columns:112px 1fr;align-items:center;text-align:left}
+ #maker #mk-choices .photoCandidates canvas{grid-column:1;grid-row:1/3}
+}
+@media(max-width:383px){
+ #maker .quick :is(#mk-save,#mk-proof){font-size:0;gap:0;padding-inline:5px}
+ #maker .quick #mk-save::after{content:"保存";font-size:13px}
+ #maker .quick #mk-proof::after{content:"导出";font-size:13px}
+ #maker .commandLine{grid-template-columns:auto minmax(32px,1fr) auto}
+}
 @media(max-width:760px){
- #maker .studioLab{padding:12px}
- #maker .labLayout{display:block;padding-top:10px}
- #maker .labStage{height:30dvh;min-height:168px}
- #maker #cutApply,#maker #crApply{position:sticky;bottom:0;z-index:1}
- #maker #crApply:disabled{background:var(--tint);color:var(--quiet);opacity:1}
- #maker .studioLab header span{display:none}
- #maker .studioLab :is(button,input[type=number],input[list]){padding:5px 7px;font-size:13px}
- #maker .studioLab input[type=number]{width:55px}
- #maker #crDims{gap:5px}
+ :is(#maker,#bench) .studioLab{padding:12px}
+ :is(#maker,#bench) .labLayout{display:block;padding-top:10px}
+ :is(#maker,#bench) .labStage{height:30dvh;min-height:168px}
+ :is(#maker,#bench) #cutApply,:is(#maker,#bench) #crApply{position:sticky;bottom:0;z-index:1}
+ :is(#maker,#bench) #crApply:disabled{background:var(--tint);color:var(--quiet);opacity:1}
+ :is(#maker,#bench) .studioLab header span{display:none}
+ :is(#maker,#bench) .studioLab :is(button,input[type=number],input[list]){padding:5px 7px;font-size:13px}
+ :is(#maker,#bench) .studioLab input[type=number]{width:55px}
+ :is(#maker,#bench) #crDims{gap:5px}
  #maker #crSample{width:88px;height:88px}
  #maker #crCode{width:94px}
 }
@@ -437,3 +459,37 @@ html:has(#maker[open]){overflow:hidden}
 #maker #workShelf .taskZoom canvas{max-height:none;max-width:none;touch-action:pan-x pan-y}
 #maker #workShelf .shelfList .labBar button{font-size:13px;padding:6px 8px}
 @media(max-width:370px){#maker .tabs button{font-size:13px;padding-inline:3px}}
+:is(#maker,#bench) #crQueue,:is(#maker,#bench) #crHints,:is(#maker,#bench) #crExamples{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+:is(#maker,#bench) #crQueue{justify-content:space-between;margin:9px 0}
+:is(#maker,#bench) #crQueue strong{font:600 15px/1.4 system-ui}
+:is(#maker,#bench) #crHints button{font-size:13px;padding:4px 7px}
+:is(#maker,#bench) #crResume{padding:12px;background:var(--tint)}
+:is(#maker,#bench) #crSaved{font-size:13px;line-height:1.6}
+:is(#maker,#bench) #crExamples button,:is(#maker,#bench) #crTiles button{min-width:0;display:grid;justify-items:center;gap:3px;font-size:13px;padding:4px;font-variant-numeric:tabular-nums}
+:is(#maker,#bench) #crExamples button{flex:1}
+:is(#maker,#bench) #crTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:4px;max-height:37vh;overflow-y:auto}
+:is(#maker,#bench) #crTiles button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold,#ffb668)}
+:is(#maker,#bench) #crTiles button[aria-pressed=true]::before{content:"✓";position:absolute;background:#075849;color:white;padding:1px 4px}
+:is(#maker,#bench) #crTiles button{position:relative}
+:is(#maker,#bench) #crTiles button::before{top:0;right:0}
+:is(#maker,#bench) :is(#crExamples,#crTiles) canvas{display:block;width:48px;height:48px;image-rendering:pixelated;background:repeating-conic-gradient(#b8c3c1 0% 25%,#eff3ee 25% 50%) 0 0/14px 14px}
+:is(#maker,#bench) #crMap.dataMap{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;touch-action:auto}
+:is(#maker,#bench) #crCode{min-width:64px;flex:1 1 76px}
+:is(#maker,#bench) #crSingle .labBar button{flex-grow:1}
+:is(#maker,#bench) #chartReader .crDetail{margin:6px 0}
+:is(#maker,#bench) #crReason{margin:4px 0}
+:is(#maker,#bench) #crNote{font-size:13px;margin-bottom:0}
+@media(max-width:740px){
+  :is(#maker,#bench) #chartReader .labStage{height:clamp(124px,22dvh,215px)}
+  :is(#maker,#bench) #chartReader #crSample{width:68px;height:68px}
+  :is(#maker,#bench) #chartReader .labBar{gap:4px;margin-block:6px}
+  :is(#maker,#bench) #chartReader #crStatus{padding:6px;min-height:auto}
+  :is(#maker,#bench) #chartReader button{min-height:40px}
+  :is(#maker,#bench) #crApply:disabled{position:static}
+  :is(#maker,#bench) #chartReader .labBar #crPhoto{font-size:12px;padding-inline:3px}
+}
+#maker #mk-choices .photoCandidates canvas{justify-self:stretch;max-width:none}
+#maker #mk-choices .photoCandidates button{grid-template-columns:minmax(0,1fr)}
+@media(max-width:660px){
+  #maker #mk-choices .photoCandidates button{grid-template-columns:112px minmax(0,1fr)}
+}

@@ -1,4 +1,7 @@
-import {valley} from './valley.js?g4'
+import {lightTable} from './light-table.js'
+import {valley} from './valley.js?plum1'
+import {plum} from './plum.js'
+import {exhibit} from './exhibition.js?ink1'
 import {ribbon} from './ribbon.js?g6'
 import {setupCoach} from './coach.js?g6'
 import {createDesk} from './creator.js?g6'
@@ -6,6 +9,7 @@ import {describeDrawing} from './delivery.js'
 import {paint} from './paint.js?g4'
 
 const $=sel=>document.querySelector(sel)
+const homeTitle=document.body.dataset.edition==='snow'?'驯雪 · 拼豆神':'拼豆神 · 万象入格'
 const mark='./brand.png'
 async function json(file){
   const r=await fetch(file)
@@ -69,6 +73,54 @@ function printing({colors,fingerprint}){
   }
 }
 let desk,opening,entry,returning=false,wasMaking=false
+let workshop,activeStudio,readyWorkshop,deskPending,benchEntry,leavingBench=false
+async function colorTable(){
+  const table=await json('./swatches.json')
+  const bytes=table.colors.map(c=>[c.code,c.previewHEX,c.membership].join(',')+'\n').join('')
+  const sha=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(bytes))
+  if(Array.from(new Uint8Array(sha),n=>n.toString(16).padStart(2,'0')).join('')!==table.fingerprint)throw Error('色库校验失败')
+  return table
+}
+function enterBench(item,restore){
+  if(!location.hash.startsWith('#bench')){
+    const id=performance.now()
+    benchEntry={id,title:document.title,y:scrollY,from:location.hash||'#home',item,restore}
+    history.pushState({bench:id},'','#bench')
+  }
+  route()
+}
+function leaveBench(){
+  if(location.hash!=='#bench'||leavingBench)return
+  // Shared #bench links have no previous page. The room is already closed
+  // when this callback runs, but its pending image must still be delivered.
+  leavingBench=true
+  if(benchEntry&&history.state?.bench===benchEntry.id){
+    history.back()
+  }else{history.replaceState(null,'','#home');route()}
+}
+async function displayBench(){
+  if(workshop?.active)return
+  try{
+    readyWorkshop??=Promise.all([import('./assembly.js?member1'),colorTable()]).then(([mod,table])=>mod.assembly(table,{
+      exit:leaveBench,photo(file){deskPending=file}
+    }))
+    workshop=await readyWorkshop
+    if(location.hash!=='#bench'||workshop.active)return
+    if(deskPending){deskPending=null}
+    const item=benchEntry?.id===history.state?.bench?benchEntry?.item:null
+    document.title='拼豆台 · 拼豆神'
+    await workshop.show(benchEntry?.from,item)
+  }catch(e){readyWorkshop=null;$('#notice').textContent='拼豆台未能打开，请刷新后再试。'+e.message}
+}
+function insertPhoto(){
+  if(!deskPending||!activeStudio)return
+  const file=deskPending;deskPending=null
+  activeStudio.importPhoto(file).catch(e=>activeStudio.inform(e.message))
+}
+document.querySelector('#openBench').onclick=e=>{
+  if(e.button||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return
+  e.preventDefault();enterBench()
+}
 // Keep only a pointer to our own in-tab history entry. Shared links have no safe previous page.
 function enter(){
   if(location.hash!=='#make'){
@@ -91,10 +143,24 @@ function leave(target){
 }
 function route(){
   returning=false
+  if(location.hash==='#bench'){displayBench();return}
+  if(workshop?.saving){history.pushState({bench:benchEntry?.id},'','#bench');return}
+  if(workshop?.active||leavingBench){
+    leavingBench=false
+    workshop?.hide()
+    if(benchEntry&&location.hash===benchEntry.from||benchEntry?.from==='#home'&&!location.hash){
+      window.scrollTo(0,benchEntry.y);document.title=benchEntry.title
+      if(deskPending){if(location.hash!=='#make'){enter();return}insertPhoto()}
+      else benchEntry.restore?.()
+      return
+    }
+    if(deskPending){enter();return}
+  }
   if(location.hash==='#make'){
     wasMaking=true
     if(!desk)open()
     else if(!$('#maker').open)desk.open()
+    if(desk)insertPhoto()
     return
   }
   const home=location.hash!=='#gallery',scene=home?'home':'gallery'
@@ -107,9 +173,10 @@ function route(){
   }
   document.body.dataset.scene=scene
   $('#valley').hidden=!home
+  if(!home)$('#siteHead').classList.remove('passage','browsing')
   $('#galleryTitle').textContent=home?'精选图纸':'图纸馆'
   for(const a of document.querySelectorAll('#siteHead nav a'))a.setAttribute('aria-current',a.hash==='#'+scene?'page':'false')
-  document.title=home?'拼豆神 · 山水入格':'图纸馆 · 拼豆神'
+  document.title=home?homeTitle:'图纸馆 · 拼豆神'
   const y=wasMaking&&entry?.from===scene?entry.y:0
   wasMaking=false
   gallery().then(()=>{if(location.hash!=='#make'&&document.body.dataset.scene===scene)window.scrollTo(0,y)})
@@ -118,23 +185,24 @@ function open(){
   if(opening)return
   opening=true
   $('#notice').textContent='正在准备画布…'
-  Promise.all([json('./swatches.json'),fetch('./creator.html?g4').then(r=>{if(!r.ok)throw Error();return r.text()})]).then(async([table,html])=>{
-    const bytes=table.colors.map(c=>[c.code,c.previewHEX,c.membership].join(',')+'\n').join('')
-    const sha=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(bytes))
-    if(Array.from(new Uint8Array(sha),n=>n.toString(16).padStart(2,'0')).join('')!==table.fingerprint)throw Error('色库校验失败')
-    desk=await createDesk({...table,html,publicSite:true,studio:spec=>ribbon(spec,leave),watermark:mark},printing(table))
+  Promise.all([colorTable(),fetch('./creator.html?g4').then(r=>{if(!r.ok)throw Error();return r.text()})]).then(async([table,html])=>{
+    desk=await createDesk({...table,html,publicSite:true,studio:spec=>{
+      activeStudio=spec
+      ribbon(spec,leave,item=>enterBench(item))
+    },watermark:mark},printing(table))
     $('#mk-back').onclick=()=>leave('gallery')
     setupCoach(table.colors)
     $('#maker').addEventListener('close',()=>{
       if($('#maker').open)return
       if(location.hash==='#make')leave()
-      else document.title=location.hash==='#gallery'?'图纸馆 · 拼豆神':'拼豆神 · 山水入格'
+      else document.title=location.hash==='#gallery'?'图纸馆 · 拼豆神':homeTitle
     })
     $('#notice').textContent=''
     route()
   }).catch(()=>{$('#notice').textContent='画布资源未完整载入，请检查网络后点「开始制图」重试。'}).finally(()=>{opening=false})
 }
-let works=[]
+let works=[],covers={}
+const archive=exhibit()
 function ballSeries(root,members){
   const card=document.createElement('button')
   card.type='button';card.className='collectionCard'
@@ -166,8 +234,9 @@ function ballSeries(root,members){
 function renderList(){
   const text=$('#query').value.trim().toLowerCase().replace(/[×X]/g,'x')
   const front=document.body.dataset.scene==='home'
-  const list=front?works.filter(w=>/^(驯雪|失语|一伞听雨|圣冕)$/.test(w.name)).concat(works).filter((w,i,all)=>all.indexOf(w)===i).slice(0,4):works.filter(w=>(w.name+w.size+w.series+(w.series==='迷你立体球'?'精灵球合集':'')).toLowerCase().includes(text)&&(!$('#filter').value||$('#filter').value===w.series))
+  const list=front?['驯雪','一伞听雨','失语','圣冕·男版'].map(name=>works.find(w=>w.name===name)).filter(Boolean).concat(works).filter((w,i,all)=>all.indexOf(w)===i).slice(0,4):works.filter(w=>(w.name+w.size+w.series+(w.series==='迷你立体球'?'精灵球合集':'')).toLowerCase().includes(text)&&(!$('#filter').value||$('#filter').value===w.series))
   $('#total').textContent=works.length?list.length+' 件':''
+  archive.sync()
   const root=$('#shelf')
   root.replaceChildren()
   const balls=front?[]:list.filter(w=>w.series==='迷你立体球')
@@ -177,13 +246,41 @@ function renderList(){
     const q=s=>card.querySelector(s)
     q('h2').textContent=w.name+(w.normal?'':' · 仅色表')
     q('small').textContent=w.size.includes('x')?w.size.replace('x',' × ')+' 格':w.size
-    const cover=q('img');cover.src=w.thumb;cover.alt=w.name+(w.normal?'色号总图':'色号清单')+'缩略图'
+    const cover=q('img'),plate=covers[w.normal]
+    if(plate){card.classList.add('plate');cover.onerror=()=>{cover.onerror=null;card.classList.remove('plate');cover.src=w.thumb}}
+    cover.src=plate||w.thumb;cover.alt=w.name+(w.normal?'，查看色号总图':'，查看色号清单')
     q('.peek').href=w.normal||w.mirror||w.list
+    if(plate){
+      const [wCells,hCells]=w.size.split('x').map(Number)
+      q('.peek').dataset.columns=wCells
+      q('.peek').dataset.rows=hCells
+    }
     for(const [k,label] of [['normal','正向总图'],['mirror','镜像总图'],['list','色号清单']]){
       if(!w[k])continue
       const a=document.createElement('a')
-      a.textContent=label;a.href=w[k];a.download=w.name+'_'+w.size+'_'+label+'.png'
+      a.href=w[k];a.download=w.name+'_'+w.size+'_'+label+'.png'
+      a.setAttribute('aria-label',label)
+      const compact=document.createElement('span')
+      compact.textContent={normal:'正向',mirror:'镜像',list:'清单'}[k]
+      const full=document.createElement('span')
+      full.textContent=label
+      a.replaceChildren(full,compact)
       q('.links').append(a)
+    }
+    if(w.normal){
+      const read=document.createElement('button')
+      read.type='button';read.className='toBench';read.textContent='去拼豆'
+      read.setAttribute('aria-label','在拼豆台查看'+w.name)
+      read.onclick=()=>{
+        const album=card.closest('dialog'),top=album?.scrollTop
+        album?.close()
+        enterBench(w,()=>{
+          if(!card.isConnected)return
+          if(album&&!album.open){album.showModal();album.scrollTop=top}
+          read.focus({preventScroll:true})
+        })
+      }
+      q('.links').append(read)
     }
     if(balls.length>1&&w.series==='迷你立体球'){
       album??=ballSeries(root,balls)
@@ -194,8 +291,19 @@ function renderList(){
 }
 async function gallery(){
   if(!works.length)try{
-    works=await json('./catalog.json?sets1')
+    ;[works,covers]=await Promise.all([json('./catalog.json?g4'),json('./exhibition.json').catch(()=>({}))])
     for(const f of new Set(works.map(w=>w.series)))$('#filter').add(new Option(f,f))
+    const featured=works.find(w=>w.name==='驯雪'&&w.size==='104x104'&&covers[w.normal])
+    if(featured){
+      for(const link of document.querySelectorAll('[data-snow]')){
+        const k=link.dataset.snow
+        if(!featured[k])continue
+        link.href=featured[k];link.download=featured.name+'_'+featured.size+'_'+{normal:'正向总图',mirror:'镜像总图',list:'色号清单'}[k]+'.png'
+        link.hidden=false
+      }
+    }
+    if(!featured&&document.body.dataset.edition==='snow')throw Error('精选作品信息不符')
+    archive.fill(featured||works.find(w=>covers[w.normal])||works.find(w=>w.normal),covers)
   }catch{$('#shelf').textContent='图纸馆加载失败，请刷新重试。';return}
   renderList()
 }
@@ -206,5 +314,7 @@ $('.river-actions a[href="#make"]').onclick=e=>{
 }
 $('#query').oninput=$('#filter').onchange=renderList
 window.addEventListener('hashchange',route)
+plum()
 valley()
+lightTable($('#shelf'))
 route()

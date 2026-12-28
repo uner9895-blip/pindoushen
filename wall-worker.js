@@ -1,6 +1,6 @@
 // One palette for the whole mural, overlapping crops to avoid a visible seam at tile edges.
 // This worker only receives sampled pixels. No original file, network or filesystem access.
-import {photoCandidate} from './photo.js'
+import {photoCandidate,photoStyle} from './photo.js'
 
 function region(image,x,y,w,h){
   const data=new Uint8ClampedArray(w*h*4)
@@ -11,7 +11,7 @@ function region(image,x,y,w,h){
   return {width:w,height:h,data}
 }
 
-self.onmessage=({data:{source,thumbnail,palette,budget,speckles}})=>{
+self.onmessage=({data:{source,thumbnail,palette,budget,speckles,mode}})=>{
   try{
     const {width:w,height:h}=source
     if(w>1040||h>1040||w<1||h<1)throw Error('拼豆墙尺寸超限')
@@ -36,7 +36,7 @@ self.onmessage=({data:{source,thumbnail,palette,budget,speckles}})=>{
       const a=Math.min(w,right+3)-l,b=Math.min(h,bottom+3)-t
       const part=region(source,l,t,a,b)
       if(part.data.some((v,i)=>i%4===3&&v>=144)){
-        const rows=photoCandidate(part,local,{budget:local.length,speckles}).project.matrix
+        const rows=photoCandidate(part,local,{budget:local.length,speckles,mode,...photoStyle(mode)}).project.matrix
         for(let r=y;r<bottom;r++)for(let c=x;c<right;c++){
           const idx=rows[r-t][c-l]
           if(idx!==null){ids[r*w+c]=selected[idx]+1;count++}

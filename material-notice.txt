@@ -1,0 +1,28 @@
+Material sources for the public website's optical previews
+ambientCG / Plastic 007 and Paper 001, CC0 1.0
+https://ambientcg.com/view?id=Plastic007
+https://ambientcg.com/view?id=Paper001
+https://docs.ambientcg.com/license/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+bead-light.webp 512 x 512. Repacked normal and roughness variation.
+paper-light.webp 512 x 300. Paper reflectance and roughness converted to a neutral relief field.
+These textures affect the visualisation only. They are not colour references or
+measurements of a manufacturer's beads. No material library code was copied.
+
+Source copies and SHA-256 (repository snapshots, not publisher signatures)
+plastic-rough
+https://github.com/SKYWOWDYH/SyncG/blob/337b868f0f5495b31acc383433cac44040247bf2/blender_project/Plastic007_4K-JPG/Plastic007_4K-JPG_Roughness.jpg
+1e81f7ab248e7d7b9630888ff7afe234ea7a9a58cc293bbd780910a733638b5c
+
+plastic-gl
+https://github.com/cookiemonsternz/submarine-game/blob/92b5ee059b1dc0fce1231fcc27cf568ebb71e34e/assets/images/plastic/Plastic007_1K-JPG/Plastic007_1K-JPG_NormalGL.jpg
+795bd0b640e2d71d89caa2074db9aff67cc1e7c1d6fbfcefcd7868c3d0c4125f
+
+paper-rough
+https://github.com/ryirv/F20GA/blob/b2db8b39a601715062f101f28e17e17d1b81cdbf/Render/Blender_Project_Files_Final/Dean%20Ice%20Cream/Paper001_4K-JPG/Paper001_4K-JPG_Roughness.jpg
+7f997e90909a4cf84625e9df971a6da93adb0aad33b9954632b5bd540b83d8b6
+
+paper-color
+https://github.com/ryirv/F20GA/blob/b2db8b39a601715062f101f28e17e17d1b81cdbf/Render/Blender_Project_Files_Final/Dean%20Ice%20Cream/Paper001_4K-JPG/Paper001_4K-JPG_Color.jpg
+3aaed6c30f8bc7ea98628ccd75acb852e75d910f32f384f6193169214ab4bec1

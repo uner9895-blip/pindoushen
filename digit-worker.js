@@ -202,6 +202,45 @@ function classify(image,box,palette){
   const pad=Math.max(3,Math.ceil(size*.09))
   const mask=new Float32Array(size*size)
   let serial=0
+  // Use the full inner RGBA pixels for a one-decision group. Cache hashes and
+  // OCR hints are not evidence that two low-contrast characters are identical.
+  const rgba=new Uint32Array(a.buffer,a.byteOffset,a.byteLength/4)
+  const outlines=new Map()
+  function review(left,top,answer,rgb,hash){
+    const x=Math.round(left)+pad,y=Math.round(top)+pad
+    const dx=Math.round(left+cw)-pad-x,dy=Math.round(top+ch)-pad-y
+    const key=[dx,dy,hash,...(rgb||[]),answer.why].join(':')
+    const base=y*w+x
+    const same=other=>{
+      for(let j=0;j<dy;j++)for(let k=0;k<dx;k++){
+        const offset=j*w+k
+        if(rgba[base+offset]!==rgba[other+offset])return false
+      }
+      return true
+    }
+    if(!rgb){
+      for(let j=0;j<dy;j++)for(let k=0;k<dx;k++)if(rgba[base+j*w+k]>>>24)
+        return {why:'部分透明，检查是否有白豆或编号'}
+    }
+    const refs=outlines.get(key)||[]
+    let ref=refs.find(r=>same(r.base))
+    if(!ref&&refs.length<12){
+      ref={base,group:base+1}
+      refs.push(ref);outlines.set(key,refs)
+    }
+    if(ref)answer.group=ref.group
+    if(answer.blank||!rgb)return answer
+    let best=Infinity,second=Infinity,name
+    for(const [code,c] of slots){
+      const d=(rgb[0]-c.rgb[0])**2+(rgb[1]-c.rgb[1])**2+(rgb[2]-c.rgb[2])**2
+      if(d<best){second=best;best=d;name=code}
+      else if(d<second)second=d
+    }
+    if(best<=144&&second>best&&(best===0||Math.sqrt(second)-Math.sqrt(best)>=6)){
+      answer.swatch=name;answer.exactTone=best===0
+    }
+    return answer
+  }
   function cell(left,top){
     const samples=[[],[],[]]
     let opacity=0
@@ -210,7 +249,7 @@ function classify(image,box,palette){
       opacity+=a[k+3]
       for(let i=0;i<3;i++)samples[i].push(a[k+i])
     }
-    if(opacity<80)return {why:'透明区域',blank:true}
+    if(opacity<80)return review(left,top,{why:'透明区域',blank:true})
     const rgb=samples.map(list=>list.sort((a,b)=>a-b)[5])
     const light=rgb[0]*.25+rgb[1]*.6+rgb[2]*.15
     const denominator=Math.max(104,Math.abs(light-(light>125?11:255)))
@@ -222,8 +261,9 @@ function classify(image,box,palette){
       mask[j*size+i]=v;total+=v*v
       hash=Math.imul(hash^Math.round(v*255),16777619)
     }
-    if(total<.15&&Math.min(...rgb)>=247)return {why:'白底无字，可能是空位或白豆',blank:true}
-    if(total<3)return {why:'没有清晰编号'}
+    const hold=info=>review(left,top,info,rgb,hash)
+    if(total<.15&&Math.min(...rgb)>=247)return hold({why:'白底无字，可能是空位或白豆',blank:true})
+    if(total<3)return hold({why:'没有清晰编号'})
     // Hash only indexes the cache. Require the entire glyph to match before reuse.
     let entry=cache.get(hash)
     if(!entry||entry.norm!==total||!entry.mask.every((v,i)=>v===mask[i])){
@@ -242,7 +282,7 @@ function classify(image,box,palette){
     }
     const {first,second,topCode:code,nextCode}=entry
     const hints=first>.53?[code,nextCode].filter(x=>slots.has(x)):[]
-    const c=slots.get(code),group=entry.id+'_'+rgb.join('_')
+    const c=slots.get(code)
     // A lossless digital export can match its re-rendered foreground pixel for pixel.
     // This separate proof includes letter shapes and cannot accept a plain colour fill.
     const identical=()=>{
@@ -254,9 +294,15 @@ function classify(image,box,palette){
       }
       return true
     }
-    if(c&&first>=.9&&Math.hypot(...rgb.map((v,i)=>v-c.rgb[i]))>26)return {why:'文字和色样不符',hints,group}
-    if(!c||first<.9||(first-second<.04&&!identical()))return {why:'字形相近或模糊',hints,group}
-    if(hexes.get(c.color)>1)return {why:'多个色号共用色样',hints,group}
+    if(c&&first>=.9&&Math.hypot(...rgb.map((v,i)=>v-c.rgb[i]))>26)return hold({why:'文字和色样不符',hints})
+    if(!c||first<.9||(first-second<.04&&!identical())){
+      const result=hold({why:'字形相近或模糊',hints})
+      // Only propose a quick review when both readings agree. Never write a code here.
+      if(c&&first>.7&&first-second>=.025&&result.swatch===hints[0]&&opacity===2550&&
+        palette.find(v=>v.code===code)?.membership==='CORE221')result.suggestion=code
+      return result
+    }
+    if(hexes.get(c.color)>1)return hold({why:'多个色号共用色样',hints})
     return {code}
   }
   const cells=[]
@@ -266,20 +312,75 @@ function classify(image,box,palette){
   }
   return cells
 }
-self.onmessage=async({data:{bitmap,box,palette}})=>{
-  try{
-    const {width:w,height:h}=bitmap
-    const frame=box||bounds(bitmap)
-    if(!frame)return self.postMessage({error:'未能确定网格。请框选格子区域，输入列数和行数。'})
-    check(frame.width*frame.height<=36000000,'格子区域过大，请选较小的分区图')
+// A dark border is not the only digital layout. Some sheets put the grid
+// inside a coloured frame, others paint a full unbroken rule on every row.
+// Match both ends of long strokes. A frame alone is never a grid.
+function ruleFrames(bitmap){
+  const {width:w,height:h}=bitmap,bands=new Map()
+  const strip=new OffscreenCanvas(w,128),ctx=strip.getContext('2d',{willReadFrequently:true})
+  for(let y=0;y<h;y+=128){
+    const n=Math.min(128,h-y)
+    ctx.clearRect(0,0,w,n)
+    ctx.drawImage(bitmap,0,y,w,n,0,0,w,n)
+    const px=new Uint32Array(ctx.getImageData(0,0,w,n).data.buffer)
+    for(let j=0;j<n;j++){
+      const base=j*w
+      let start=0
+      for(let i=1;i<=w;i++){
+        if(i<w&&px[base+i]===px[base+start])continue
+        const width=i-start-1
+        if(width>=Math.max(112,.48*w)&&width<.99*w&&(px[base+start]>>>24)===255){
+          const key=start+':'+width
+          if(!bands.has(key))bands.set(key,{x:start,width,strokes:[]})
+          const a=bands.get(key).strokes,last=a.at(-1)
+          if(last&&last.end===y+j-1)last.end++
+          else a.push({start:y+j,end:y+j})
+        }
+        start=i
+      }
+    }
+  }
+  strip.width=strip.height=1
+  const proposals=[]
+  for(const {x,width,strokes} of bands.values()){
+    const lines=strokes.filter(s=>s.end-s.start<=5)
+    if(lines.length<2)continue
+    const a=lines[0].end,b=lines.at(-1).start
+    const diff=b-a
+    const framed=Math.abs(width-diff)<=6
+    const regular=lines.length>=9&&lines.every((s,i)=>Math.abs(s.start-a-i*diff/(lines.length-1))<=1)
+    if(!regular&&!framed||width*diff>36000000||diff<112)continue
+    const inset=framed?Math.round((diff-width)/2):0
+    if(a+inset>=0&&b-inset<=h&&x+width<=w)proposals.push({x,y:a+inset,width,height:diff-2*inset,regular})
+  }
+  return proposals.sort((a,b)=>Number(b.regular)-Number(a.regular)||b.width-a.width).slice(0,4)
+}
+function locate(bitmap,box){
+  const attempt=frame=>{
+    if(!frame||frame.width*frame.height>36000000||frame.width<14||frame.height<14)return
     const surface=new OffscreenCanvas(frame.width,frame.height),ctx=surface.getContext('2d',{willReadFrequently:true})
-    ctx.drawImage(bitmap,-frame.x,-frame.y);bitmap.close()
+    ctx.drawImage(bitmap,-frame.x,-frame.y)
     const image=ctx.getImageData(0,0,frame.width,frame.height)
     surface.width=surface.height=1
     const local={...frame,x:0,y:0}
     const detected=box?local:infer(image,local)
+    if(detected)return {image,detected,region:{...detected,x:frame.x,y:frame.y}}
+  }
+  if(box)check(box.width*box.height<=36000000,'格子区域过大，请选较小的分区图')
+  const frame=box||bounds(bitmap),found=attempt(frame)
+  if(found)return found
+  if(!box)for(const other of ruleFrames(bitmap)){
+    const result=attempt(other)
+    if(result)return result
+  }
+  return {frame}
+}
+self.onmessage=async({data:{bitmap,box,palette}})=>{
+  try{
+    const {width:w,height:h}=bitmap
+    const {image,detected,region,frame}=locate(bitmap,box)
+    bitmap.close()
     if(!detected)return self.postMessage({frame,error:'未能确定网格。请框选格子区域，输入列数和行数。'})
-    const region={...detected,x:frame.x,y:frame.y}
     const {x,y,width,height,cols,rows}=region
     check(x>=0&&y>=0&&x+width<=w&&y+height<=h,'选区超出图片边界')
     check([cols,rows].every(n=>Number.isInteger(n)&&n>=1&&n<=208),'单张识别支持 1–208 行和列')

@@ -201,7 +201,45 @@ function detailBlend(targets,at,w,h,detail,protectedCell){
  return continuous?detail*.66:protectedCell?detail*.23:0
 }
 
-function prepareCells(image,{detail,outline,protection,background,tolerance,seed,detailSamples}){
+// Work in perceptual lightness. Preserve transparency and avoid dark halos
+// at a silhouette. The standard profile is the original pipeline.
+export function photoStyle(mode='balanced'){
+ if(mode==='fine')return {detail:1,outline:.60}
+ if(mode==='soft')return {detail:.21,outline:.05}
+ if(mode==='pixel')return {detail:0,outline:0,speckles:0}
+ return {}
+}
+
+function adjustTones(labs,w,h,mode){
+ if(mode!=='fine'&&mode!=='soft')return
+ const input=labs.slice()
+ for(let i=0;i<input.length;i++){
+   const self=input[i]
+   if(!self)continue
+   const x=i%w,y=Math.floor(i/w),sum=[0,0,0]
+   let mass=0
+   // Smooth compression noise within one tone family, without sampling
+   // across an eye line, a transparent cutout or a distant colour.
+   for(let b=Math.max(0,y-2);b<=Math.min(y+2,h-1);b++)
+     for(let a=Math.max(0,x-2);a<=Math.min(w-1,x+2);a++){
+       const v=input[b*w+a]
+       if(!v)continue
+       const ds=(a-x)**2+(b-y)**2,delta=separation(self,v)
+       const strength=1/(1+ds*.58+delta/(mode==='soft'?72:250))**2
+       mass+=strength
+       for(let z=0;z<3;z++)sum[z]+=strength*v[z]
+     }
+   for(let j=0;j<3;j++)sum[j]/=mass
+   if(mode==='soft')labs[i]=sum
+   else{
+     const edge=self[0]-sum[0]
+     const highpass=Math.sign(edge)*Math.max(0,Math.abs(edge)-1.4)
+     labs[i]=[clamp(self[0]+clamp(highpass*.9,-6,6),0,100),self[1],self[2]]
+   }
+ }
+}
+
+function prepareCells(image,{detail,outline,protection,background,tolerance,seed,detailSamples,mode}){
  const w=image.width,h=image.height,rgba=image.data
  const original=Array(w*h).fill(null),weights=new Float64Array(w*h).fill(1)
  const mask=protectedCells(w,h,protection)
@@ -211,6 +249,7 @@ function prepareCells(image,{detail,outline,protection,background,tolerance,seed
  }
  const removed=background==='edge'?edgeBackground(original,w,h,mask,tolerance,seed):[]
  for(const at of removed)original[at]=null
+ adjustTones(original,w,h,mode)
  const structure=detailSamples&&detail>0?subcellDetails(detailSamples,original,w,h):null
  const detailMask=new Uint8Array(w*h)
  const labs=original.map((lab,at)=>{
@@ -228,7 +267,7 @@ function prepareCells(image,{detail,outline,protection,background,tolerance,seed
   }
   const contrast=lab[0]-luminance,edge=clamp(Math.abs(contrast)/24,0,1)
   weights[at]+=edge*outline*1.5
-  const smoothing=(1-detail)*(mask[at]?.12:.55)*(1-edge)
+  const smoothing=mode==='pixel'?0:(1-detail)*(mask[at]?.12:.55)*(1-edge)
   const blended=[
    clamp(lab[0]+(near[0]/support-lab[0])*smoothing+clamp(contrast*.42*outline,-14,14),0,100),
    lab[1]+(near[1]/support-lab[1])*smoothing,lab[2]+(near[2]/support-lab[2])*smoothing
@@ -283,7 +322,7 @@ function cleanupSpeckles(colors,labs,original,palette,w,h,mask,detailMask,streng
 
 export function photoCandidate(image,palette,{
  title='照片候选',budget=16,detail=.75,outline=.18,speckles=.45,background='preserve',tolerance=14,seed={x:0,y:0},protection=null,
- paletteLabel='',reference='',crop=null,sourceName='',detailSamples=null
+ paletteLabel='',reference='',crop=null,sourceName='',detailSamples=null,mode='balanced'
 }={}){
  const {width:w,height:h,data}=image
  assert(positive(w)&&positive(h)&&w<=256&&h<=256&&data.length===w*h*4,'照片采样尺寸无效')
@@ -294,7 +333,7 @@ export function photoCandidate(image,palette,{
  if(detailSamples)assert(detailSamples.width===w*3&&detailSamples.height===h*3&&
   detailSamples.data?.length===w*h*36,'亚格采样尺寸无效')
  const slots=paletteSet(palette)
- const {labs,original,weights,mask,detailMask,removed}=prepareCells(image,{detail,outline,protection,background,tolerance,seed,detailSamples})
+ const {labs,original,weights,mask,detailMask,removed}=prepareCells(image,{detail,outline,protection,background,tolerance,seed,detailSamples,mode})
  assert(labs.some(Boolean),'构图中没有要保留的像素，请检查裁切或背景设置')
  const cost=detailSamples&&detail>0?detailToneCost:matchingCost
  const allowed=chooseBudget(labs,weights,slots,budget,cost)

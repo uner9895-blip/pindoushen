@@ -9,7 +9,7 @@ function el(tag,text,where,cls=''){
   where.append(node)
   return node
 }
-function thumbnail(rows,colors){
+export function thumbnail(rows,colors){
   const c=document.createElement('canvas'),k=Math.min(1,240/Math.max(rows.length,rows[0].length))
   c.width=Math.max(1,Math.round(rows[0].length*k));c.height=Math.max(1,Math.round(rows.length*k))
   const g=c.getContext('2d')

@@ -1,5 +1,5 @@
 import {fresh,validate,stats,stroke,replay as replayArray,labelInk} from './model.js?g6'
-import {photoCrop,photoGrid,photoCandidate} from './photo.js?g6'
+import {photoCrop,photoGrid,photoCandidate,photoStyle} from './photo.js?g6'
 import {listImage,a4Image} from './delivery.js'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
@@ -77,6 +77,15 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
   }
   const currentRows=()=>p.matrix.map(row=>row.map(i=>i===null?null:nameOf(i)))
   const settings=['w','h','limit','clean','scale']
+  if(studio){
+    const control=document.createElement('label')
+    control.className='tuneChoice'
+    control.innerHTML='<span>转图方式</span><select id="mk-style" aria-label="转图方式"><option value="balanced">均衡</option><option value="fine">保留细线</option><option value="soft">柔和色阶</option><option value="pixel">像素取样</option></select>'
+    $('parameters').querySelector('.mk-presets').after(control)
+    $('style').onchange=()=>{syncLabels();requestBuild()}
+    settings.push('style')
+  }
+  const profile=()=>$('style')?.value||'balanced'
   // Geometry revisions live in the view, never in the saved bead-grid record.
   let past=[],future=[],referenceWindow=null,traceWindow=null,autoGrid=null
   const traceCrop=()=>traceWindow??photoCrop(trace.width,trace.height,{aspect:p.w/p.h})
@@ -102,8 +111,25 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     dispatch(false);retouched=frame.retouched;syncDisplay()
   }
   const num=id=>Number($(id).value)
-  let image=null,p,used,mode='pen',highlight=null,dirty=false,retouched=false
+  let image=null,photoInput=null,p,used,mode='pen',highlight=null,dirty=false,retouched=false
   let trace=null,display='chart',example=false
+  // Only a display convention. Whiteness is never a reason to remove a cell.
+  let darkEmpty=limits.mural
+  if(limits.mural){
+    const info=document.createElement('div')
+    info.id='mk-spaceInfo'
+    info.innerHTML='<small id="mk-emptyCount"></small><button type="button" id="mk-checker" title="只改空格的显示底色，不改变白色豆子与导出结果" aria-pressed="true">深色格底</button>'
+    origin.after(info)
+    $('checker').onclick=()=>{
+      darkEmpty=!darkEmpty;miniature=null
+      $('checker').setAttribute('aria-pressed',String(darkEmpty))
+      queueDraw()
+    }
+    $('views').insertAdjacentHTML('beforeend','<button type="button" id="mk-split" title="左边原图，右边图纸。拖动滑条看细节">对比</button>')
+    $('views').insertAdjacentHTML('afterend','<input type="range" id="mk-wipe" min="0" max="100" value="50" aria-label="原图与图纸分界位置" hidden>')
+    $('split').onclick=()=>switchView('split')
+    $('wipe').oninput=()=>queueDraw()
+  }
   function detach(){
     traceEpoch++;traceWindow=null;trace?.close();trace=null;display='chart'
   }
@@ -114,7 +140,11 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     $('trace').hidden=!!(image||trace)
     $('detach').hidden=!trace
     $('blend').hidden=display!=='mix'
-    $('state').textContent=!image&&!trace?'照着照片画，不改已有色号':display==='original'?'仅查看 · 可缩放平移':display==='mix'?'底图不会印出':
+    if(limits.mural){
+      $('wipe').hidden=display!=='split'
+      $('split').setAttribute('aria-pressed',String(display==='split'))
+    }
+    $('state').textContent=display==='split'?'左原图 · 右图纸':!image&&!trace?'照着照片画，不改已有色号':display==='original'?'仅查看 · 可缩放平移':display==='mix'?'底图不会印出':
       (trace?'手动描画':retouched?'已手动修改':example?'双鲤示例 · 自动配色':'已自动配色')
     board.dataset.view=display
     $('over').checked=display!=='original'
@@ -151,7 +181,8 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
   }
   function syncLabels(){
     syncDisplay()
-    $('limit').disabled=!$('use-limit').checked;$('clean').disabled=!$('use-clean').checked
+    $('limit').disabled=!$('use-limit').checked;$('clean').disabled=!$('use-clean').checked||profile()==='pixel'
+    $('use-clean').disabled=profile()==='pixel'
     $('reference').disabled=!$('under').checked;$('alpha').disabled=!$('over').checked
     for(const id of ['limit','clean','scale','alpha','reference']){
       $(id).nextElementSibling.textContent=$(id).disabled?(id==='limit'?'不限':'关闭'):$(id).value+(id==='limit'?' 色':'%')
@@ -208,6 +239,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     unit.width=w;unit.height=h
     const c=unit.getContext('2d',{willReadFrequently:true})
     c.imageSmoothingQuality='high'
+    c.imageSmoothingEnabled=profile()!=='pixel'
     c.drawImage(image,a.x,a.y,a.width,a.height,0,0,w,h)
     return c.getImageData(0,0,w,h)
   }
@@ -249,7 +281,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     }
     try{
       desk.append(box);box.showModal()
-      worker.postMessage({source,thumbnail,palette:base,budget,speckles},[source.data.buffer,thumbnail.data.buffer])
+      worker.postMessage({source,thumbnail,palette:base,budget,speckles,mode:profile()},[source.data.buffer,thumbnail.data.buffer])
     }catch(e){stop(e.message);return false}
     return true
   }
@@ -259,13 +291,13 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     const area=crop()
     if(limits.mural&&Math.max(w,h)>208)return wallCandidate(w,h,area)
     const candidate=photoCandidate(sample(w,h,area),base,{budget:$('use-limit').checked?num('limit'):base.length,speckles:$('use-clean').checked?num('clean')/100:0,
-      detailSamples:sample(w*3,h*3,area),crop:area,paletteLabel:'PDS-1.0'})
+      detailSamples:profile()==='pixel'?null:sample(w*3,h*3,area),crop:area,paletteLabel:'PDS-1.0',mode:profile(),...photoStyle(profile())})
     acceptCandidate(w,h,area,candidate)
   }
-  function acceptCandidate(w,h,area,candidate){
+  function acceptCandidate(w,h,area,candidate,from){
     const brush=p?.selected
     const same=p&&p.w===w&&p.h===h
-    const before=studio&&p?snapshot():null
+    const before=from||(studio&&p?snapshot():null)
     const next=candidate.project
     next.palette=palette
     if(brush!==undefined)next.selected=brush
@@ -361,11 +393,11 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     if(!start||start.at.x===framing.x&&start.at.y===framing.y)return
     try{if(!rebuild())dirty=true}catch(e){restore();inform(e.message)}
   }
-  async function loadPhoto(blob,title,demo=false){
+  async function loadPhoto(blob,title,demo=false,stillOpen){
     const seq=++attempt
     if(!blob||!['image/jpeg','image/png','image/webp'].includes(blob.type)||blob.size>20*1024*1024)throw Error('请选择 20 MiB 以内的 JPG、PNG 或 WebP 照片')
     const next=await createImageBitmap(blob).catch(()=>{throw Error('照片无法解码，请换一张')})
-    if(seq!==attempt||closed){next.close();return}
+    if(seq!==attempt||closed||(stillOpen&&!stillOpen())){next.close();return}
     if(next.width*next.height>40000000){next.close();throw Error('照片超过 4000 万像素，请先缩小照片')}
     if(flush()){next.close();return}
     if(dirty&&!confirm('当前画布有未存的修改，确定换图吗？')){next.close();return}
@@ -373,14 +405,17 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     referenceWindow=null
     image=next;framing={x:.5,y:.5};$('lock').checked=true
     $('use-limit').checked=$('use-clean').checked=$('over').checked=$('under').checked=true;$('reference').value=100
+    if(studio)$('style').value='balanced'
     $('scale').value=100;$('limit').value=32;$('clean').value=35;longest(demo?104:75)
     p=null
     try{rebuild()}catch(e){next.close();image=old;p=oldP;referenceWindow=oldWindow;autoGrid=oldGrid;restore();throw e}
     past=[];future=[];summarize()
-    old?.close();detach();example=demo
+    old?.close();detach();example=demo;photoInput=studio&&!demo?blob:null
     $('alpha').value=50;$('name').value=title||'我的拼豆';dirty=!demo
     setTool('pen');syncLabels();queueDraw()
-    if(!demo)inform('已自动生成初稿。点「叠着改」对照照片修细节。')
+    if(!demo)inform(studio?'已生成初稿。用「比较转图」选尺寸和细节，有色号的图可改用识别。':'已自动生成初稿。点「叠着改」对照照片修细节。')
+    if(studio&&$('photoToChart'))$('photoToChart').hidden=!photoInput
+    return true
   }
   const demo=async()=>loadPhoto(await (await fetch(publicSite?'./sample.webp':'/sample.webp')).blob(),'双鲤',true)
   $('demo').onclick=guarded(demo)
@@ -443,7 +478,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     validate(next,limits);if(flush())return
     if(dirty&&!confirm('确定放下当前未保存的修改，打开这份草稿吗？'))return
     ++attempt
-    image?.close();image=null;detach();startHistory();p=next;previous=null;dirty=false
+    image?.close();image=null;photoInput=null;detach();startHistory();p=next;previous=null;dirty=false
     $('over').checked=true;$('w').value=p.w;$('h').value=p.h;panel('paint')
     $('name').value=data.name;$('alpha').value=50;setTool('pen');dispatch(false)
     if(original){
@@ -489,7 +524,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     const c=surface(lens),{x,y,w,h,step:d}=view()
     $('cell').textContent=position?('第 '+(position.y+1)+' 行　'+(position.x+1)+' 列　'+nameOf(p.matrix[position.y][position.x])):
       (matchMedia('(max-width:880px), (pointer:coarse)').matches?'长按看说明 · 双指缩放':($('labels').checked&&d<17?'指向任意格，查看局部大字':'滚轮缩放 · Alt 取色 · 右键擦除'))
-    if(!position||mode==='move'||display==='original')return
+    if(!position||mode==='move'||display==='original'||display==='split')return
     const px=x+d*position.x,py=y+d*position.y
     c.lineWidth=3;c.strokeStyle='white';c.strokeRect(px,py,d,d)
     c.lineWidth=1.5;c.strokeStyle='#992f19';c.strokeRect(px,py,d,d)
@@ -531,7 +566,8 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     let offset=0
     for(let y=0;y<p.h;y++)for(let x=0;x<p.w;x++){
       const id=p.matrix[y][x]
-      const col=highlight!==null&&highlight!==id?0xf4f2eb:id===null?(x+y)%2?0xf2f0e9:0xfffdf7:rgb[id]
+      const vacant=darkEmpty?((x+y)%2?0x566975:0x405663):((x+y)%2?0xf2f0e9:0xfffdf7)
+      const col=highlight!==null&&highlight!==id?0xf4f2eb:id===null?vacant:rgb[id]
       a[offset++]=col>>>16;a[offset++]=(col>>8)&255;a[offset++]=col&255
       a[offset++]=mix&&id===null?0:255
     }
@@ -565,7 +601,8 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     }else if(alpha)for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){
       const id=p.matrix[j][i],l=x+d*i,t=y+d*j
       c.globalAlpha=id===null&&display==='mix'?0:alpha
-      c.fillStyle=id===null?((i+j)%2?'#f2f0e9':'#fffdf7'):palette[id].previewHEX
+      const vacant=darkEmpty?((i+j)%2?'#566975':'#405663'):((i+j)%2?'#f2f0e9':'#fffdf7')
+      c.fillStyle=id===null?vacant:palette[id].previewHEX
       c.fillRect(at(l),at(t),at(x+d*(i+1))-at(l),at(y+d*(j+1))-at(t))
       if(labels&&id!==null){
         // Tiny labels remain part of the overview. The lens carries the high-contrast reading copy.
@@ -586,6 +623,18 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
       for(let i=y0;i<=y1;i++){
         c.fillStyle=i%26?'#182e3140':'#182e319c';c.fillRect(x,at(y+d*i),d*p.w,i%26?.75:1.5)
       }
+    }
+    if(display==='split'&&(trace||image)){
+      const a=trace?traceCrop():p.photoCandidate.crop
+      const l=Math.max(x,axes?29:0),r=Math.min(x+d*p.w,w-(axes?29:0))
+      const edge=l+Math.max(0,r-l)*num('wipe')/100
+      c.save();c.beginPath();c.rect(x,y,edge-x,p.h*d);c.clip()
+      c.fillStyle='#fffdf7';c.fillRect(x,y,p.w*d,p.h*d)
+      c.imageSmoothingEnabled=true
+      c.drawImage(trace||image,a.x,a.y,a.width,a.height,x,y,p.w*d,p.h*d)
+      c.restore()
+      c.fillStyle='#18333d';c.fillRect(edge-2,y,4,p.h*d)
+      c.fillStyle='#ffdfa7';c.fillRect(edge-1,y,2,p.h*d)
     }
     c.restore()
     if(axes){
@@ -767,7 +816,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
       if(lastMiddle&&e.timeStamp-lastMiddle.time<420&&Math.hypot(lastMiddle.x-e.clientX,lastMiddle.y-e.clientY)<8){lastMiddle=null;fit();return}
       lastMiddle={time:e.timeStamp,x:e.clientX,y:e.clientY}
     }
-    const tool=display==='original'||e.button===1?'move':e.button===2?'eraser':e.altKey?'pick':space?'fill':mode
+    const tool=display==='original'||display==='split'||e.button===1?'move':e.button===2?'eraser':e.altKey?'pick':space?'fill':mode
     const cell=hit(e)
     if(!cell&&tool!=='move')return
     position=cell
@@ -804,7 +853,10 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
   }
   board.onlostpointercapture=e=>{endTouch(e);if(hand?.pointer===e.pointerId)finish()}
   board.onpointerleave=()=>{if(!hand){position=null;queueDraw(false)}}
-  for(const b of desk.querySelectorAll('[data-tool]'))b.onclick=()=>setTool(b.dataset.tool)
+  for(const b of desk.querySelectorAll('[data-tool]'))b.onclick=()=>{
+    if(display==='split'&&b.dataset.tool!=='move')switchView('chart')
+    setTool(b.dataset.tool)
+  }
   function keysDown(e){
     if(!desk.open||desk.querySelector('dialog[open]')||!p||e.target.matches('input,select,textarea'))return
     if(e.key==='Escape'&&hand){discardStroke();e.preventDefault();return}
@@ -870,6 +922,12 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     used=[...stats(p)].filter(([id])=>id!==null).sort((a,b)=>b[1]-a[1]||a[0]-b[0])
     const beads=used.reduce((n,entry)=>n+entry[1],0)
     $('total').textContent=p.w+' × '+p.h+'　'+beads+' 颗　'+used.length+' 色'+(p.w*p.h===beads?'':'　'+(p.w*p.h-beads)+' 空')
+    if(limits.mural){
+      const empty=p.w*p.h-beads
+      $('emptyCount').textContent=empty?'格底不拼 · '+empty+' 空位':'满底 · 白色也算豆'
+      $('checker').hidden=!empty
+      if($('sendBoard'))$('sendBoard').disabled=!beads
+    }
     $('undo').disabled=!(studio?past:p.undo).length;$('redo').disabled=!(studio?future:p.redo).length
     $('batch').disabled=!used.length
     $('proof').disabled=!used.length&&!large()
@@ -999,7 +1057,7 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
     if(dirty&&!confirm('当前图纸有未保存的修改，确定放下它并打开空白画布吗？'))return
     ++attempt
     const selected=p?.selected??0
-    image?.close();image=null;detach();startHistory();p=fresh(w,h,limits);p.palette=palette;p.selected=selected
+    image?.close();image=null;photoInput=null;detach();startHistory();p=fresh(w,h,limits);p.palette=palette;p.selected=selected
     $('w').value=w;$('h').value=h;$('name').value='我的拼豆';$('alpha').value=50;$('over').checked=true
     previous=null;dirty=false;setTool('pen');dispatch(false);$('start').close()
     $('base').click();panel('paint')
@@ -1100,6 +1158,33 @@ export async function createDesk({html,colors,fingerprint,publicSite=false,studi
   const session=null
   if(studio)studio({
     desk,inform,download,panel,palette,fingerprint,
+    importPhoto:(file,stillOpen)=>loadPhoto(file,file.name.replace(/\.[^.]+$/,'').slice(0,18),false,stillOpen),
+    photoFile:()=>image?photoInput:null,
+    photoOptions(){
+      if(flush()||!image||!p?.photoCandidate)throw Error('请先选一张照片。色号图和草稿保留原码，不重新配色。')
+      finish()
+      const baseFrame=snapshot(),original=image,current=p,revision=attempt
+      const area={...p.photoCandidate.crop}
+      function checkSource(){
+        if(revision!==attempt||original!==image||current!==p||!desk.open||conversion||timer)throw Error('画布已改变，请重新比较。')
+      }
+      return {retouched,preview(n,mode,budget,clean){
+        checkSource()
+        const {w,h}=photoGrid(area,n,limits)
+        const candidate=photoCandidate(sample(w,h,area),base,{budget,speckles:clean/100,detailSamples:sample(w*3,h*3,area),
+          crop:area,paletteLabel:'PDS-1.0',mode,...photoStyle(mode)})
+        const rows=candidate.project.matrix.map(row=>row.map(i=>i===null?null:nameOf(i)))
+        return {rows,apply(){
+          checkSource()
+          referenceWindow=area
+          $('w').value=w;$('h').value=h;$('scale').value=100;framing={x:.5,y:.5}
+          $('use-limit').checked=$('use-clean').checked=true
+          $('style').value=mode;$('limit').value=budget;$('clean').value=clean
+          acceptCandidate(w,h,area,candidate,baseFrame)
+          switchView('chart');panel('paint')
+        }}
+      }}
+    },
     loadBook(grid){return openProject({...grid,format:'pds-curator/1'})},
     acceptCodes(name,rows,original){
       return openProject({name,rows,reference:fingerprint,format:'pds-curator/1'},original)

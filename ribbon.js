@@ -1,13 +1,14 @@
 import {packPanel} from './printing.js?g6'
 import {wallPanel} from './wall.js?g6'
 import {cropping} from './crop.js?g6'
+import {drawSwatchMap} from './work-surface.js'
 import {chartReader} from './reader.js?g6'
 import {projects} from './projects.js?g6'
 import {relief} from './relief.js?g6'
 import {cutout} from './cutout.js?g6'
 import {tools} from './valley.js?g4'
 
-export function ribbon(studio,leave){
+export function ribbon(studio,leave,openBench){
   const {desk,panel,inform}=studio
   const $=id=>desk.querySelector('#mk-'+id)
   const bar=desk.querySelector('.mk-tools'),top=desk.querySelector('.mk-head')
@@ -66,15 +67,86 @@ export function ribbon(studio,leave){
     $('proof').click()
   }
   const scan=chartReader(studio,()=>activate('绘制'))
+  const toolsForPhoto=document.createElement('div')
+  toolsForPhoto.id='mk-photoActions'
+  $('parameters').prepend(toolsForPhoto)
+  const rescan=button('已有色号？改用识别',()=>scan(studio.photoFile()),toolsForPhoto)
+  rescan.id='mk-photoToChart';rescan.hidden=true
+  const comparison=document.createElement('dialog')
+  comparison.className='studioLab';comparison.id='mk-choices';comparison.setAttribute('aria-label','比较转图')
+  comparison.innerHTML='<header><strong>比较转图</strong><button>保留当前图</button></header><p></p><div class="photoCandidates"></div>'
+  desk.append(comparison)
+  const picks=comparison.querySelector('.photoCandidates'),note=comparison.querySelector('p')
+  const colorMap=new Map(studio.palette.map(c=>[c.code,c.previewHEX]))
+  let round=0
+  comparison.querySelector('button').onclick=()=>comparison.close()
+  comparison.onclose=()=>{round++;picks.replaceChildren()}
+  const comparePhotos=async()=>{
+    let choices
+    try{choices=studio.photoOptions()}catch(e){inform(e.message);return}
+    const id=++round
+    comparison.showModal();picks.replaceChildren()
+    note.textContent='按当前取景试配，选择后可撤销。方格底不用拼。'+(choices.retouched?'下方先看原照片的试配。选定后会叠回手改，缩小时个别格可能合并。':'')
+    for(const [title,n,mode,limit,clean] of [['少用色',52,'balanced',16,60],['柔和过渡',78,'soft',28,40],['保留细线',104,'fine',48,15]]){
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+      if(!comparison.open||id!==round)return
+      try{
+        const choice=choices.preview(n,mode,limit,clean),rows=choice.rows
+        const canvas=document.createElement('canvas')
+        drawSwatchMap(canvas,rows,colorMap)
+        const b=button('',()=>{
+          try{choice.apply();comparison.close()}
+          catch(e){note.textContent=e.message}
+        },picks)
+        b.dataset.style=mode
+        const used=rows.flat().filter(Boolean)
+        const heading=document.createElement('b')
+        heading.textContent=title+' · '+rows[0].length+' × '+rows.length
+        b.append(heading,canvas,document.createTextNode(new Set(used).size+' 色 · '+used.length+' 颗 · 用这张'))
+      }catch(e){
+        const info=document.createElement('p')
+        info.textContent=title+' · '+e.message;picks.append(info)
+      }
+    }
+  }
+  button('比较转图',comparePhotos,toolsForPhoto).id='mk-tryStyles'
+  // Drag and paste have no explicit intent. Never quantize a numbered chart
+  // just because the file was dropped on the drawing surface.
+  const routeFile=file=>{
+    if(!file||desk.querySelector('dialog[open]'))return
+    if(/\.(csv|zip|json)$/i.test(file.name))return scan(file)
+    const choice=document.createElement('dialog')
+    choice.className='studioLab';choice.id='mk-routeFile'
+    choice.innerHTML='<header><strong>这张图怎么用？</strong></header><p></p><div class="labBar"></div>'
+    choice.querySelector('p').textContent=file.name
+    const bar=choice.querySelector('.labBar')
+    choice.onclose=()=>choice.remove()
+    button('有色号，保留编号',()=>{choice.close();scan(file)},bar)
+    button('照片，自动配色',()=>{choice.close();studio.importPhoto(file).then(ok=>{if(ok)paint()}).catch(e=>inform(e.message))},bar)
+    button('取消',()=>choice.close(),bar)
+    desk.append(choice);choice.showModal()
+  }
+  desk.ondrop=e=>{e.preventDefault();routeFile(e.dataTransfer.files[0])}
+  desk.addEventListener('paste',e=>{
+    if(!desk.open||desk.querySelector('dialog[open]')||!e.clipboardData?.files?.length)return
+    e.preventDefault();routeFile(e.clipboardData.files[0])
+  })
   const mask=cutout(studio),showRelief=relief(studio)
+  const sendBoard=()=>{
+    const data=studio.read()
+    if(data)openBench({name:data.name,rows:data.rows,reference:data.reference})
+  }
+  const compare=desk.querySelector('.mk-compare')
+  button('去背景',mask,compare).id='mk-bgCut'
+  button('去拼豆',sendBoard,compare).id='mk-sendBoard'
   const book=projects(studio,()=>activate('绘制'))
   const actions={
-    '文件':[['新建画布','空白 新图','new'],['识别色号图','导入 图纸识别 OCR 格子 识图',scan],['照片转图','导入图片 上传 自动生成','import'],['打开草稿','导入 JSON','open'],['作品集','本机 保存 分类',book.shelf],['存入作品集','版本 保存到本机',book.keep],['保存草稿','另存为 工程','save'],['作品改名','标题',focus('name')],['双鲤示例','练习 鲤鱼','demo'],['图纸馆','浏览 下载','back']],
+    '文件':[['新建画布','空白 新图','new'],['识别色号图','导入 图纸识别 OCR 格子 识图 ZIP CSV JSON',scan],['照片转图','导入图片 上传 自动生成','import'],['打开草稿','导入 JSON','open'],['作品集','本机 保存 分类',book.shelf],['存入作品集','版本 保存到本机',book.keep],['保存草稿','另存为 工程','save'],['作品改名','标题',focus('name')],['双鲤示例','练习 鲤鱼','demo'],['图纸馆','浏览 下载','back']],
     '绘制':[],
-    '图片':[['抠图','去背景 透明 擦除 补回',mask],['识别色号图','导入 已有 编号图纸 OCR',scan],['裁剪','剪裁 截图 取景 去掉 切图 剪切 比例',crop],['照片转图','自动配色','import'],['尺寸与比例','宽高 格数 分辨率 行列 大小',focus('w')],['取景放大','缩放',focus('scale')],['限制用色','配色 数量',focus('limit')],['去杂色','降噪',focus('clean')],['看原图','底图',view('original')],['叠着改','浓度 透明度',view('mix')],['加底图','手绘 参考','trace'],['移除底图','照片','detach']],
+    '图片':[['比较转图','试配 细节 省色 照片',comparePhotos],['抠图','去背景 透明 擦除 补回',mask],['识别色号图','导入 已有 编号图纸 OCR',scan],['裁剪','剪裁 截图 取景 去掉 切图 剪切 比例',crop],['照片转图','自动配色','import'],['尺寸与比例','宽高 格数 分辨率 行列 大小',focus('w')],['取景放大','缩放',focus('scale')],['限制用色','配色 数量',focus('limit')],['去杂色','降噪',focus('clean')],['看原图','底图',view('original')],['叠着改','浓度 透明度',view('mix')],['加底图','手绘 参考','trace'],['移除底图','照片','detach']],
     '颜色':[['本图用色','当前 统计',colors('used')],['基础 221','常用颜色',colors('base')],['特殊 92','珠光 材质 夜光',colors('special')],['全部 313','查色 色盘',colors('all')],['整色替换','换色 批量','batch'],['一键删色','去色','remove']],
-    '视图':[['立体预览','3D 立体 拼豆 成品 旋转 孔洞',showRelief],['看原图','照片',view('original')],['叠着改','底图',view('mix')],['看图纸','矩阵','chart'],['显示色号','编号','labels'],['显示坐标','标尺','axis'],['放大','缩放','in'],['缩小','缩放','out'],['全图','居中 复位','fit'],['切换明暗','日间 夜间','theme']],
-    '拼豆':[['辅助拼豆','按色 按区 按行 制作 进度',book.guide],['我的豆仓','补豆 库存 备料 缺色 清单',book.stock],['作品集','继续拼 本机',book.shelf],['存入作品集','另存 版本',book.keep]],
+    '视图':[['立体预览','3D 立体 拼豆 成品 旋转 孔洞',showRelief],['看原图','照片',view('original')],['叠着改','底图',view('mix')],['看图纸','矩阵','chart'],['左右对比','底图 分界线',view('split')],['显示色号','编号','labels'],['显示坐标','标尺','axis'],['放大','缩放','in'],['缩小','缩放','out'],['全图','居中 复位','fit'],['切换明暗','日间 夜间','theme']],
+    '拼豆':[['在拼豆台打开','查看 当前 逐格 进度',sendBoard],['导入图纸或链接','链接 网址 抖音 小红书 分享 图纸 CSV ZIP',()=>openBench()],['辅助拼豆','按色 按区 按行 制作 进度',book.guide],['我的豆仓','补豆 库存 备料 缺色 清单',book.stock],['作品集','继续拼 本机',book.shelf],['存入作品集','另存 版本',book.keep]],
     '导出':[['总图与镜像','正向 反向 打印',exportKind('total')],['无编号预览','效果图',exportKind('preview')],['色号清单','用量 颗数',exportKind('list')],['分区图','切分 小板 导航 缩略图',exportKind('tile')],['打印 PDF','文件',exportKind('pdf')],['完整制作包','ZIP 打包',exportKind('zip')]],
     '帮助':[['动手演示','教学 如何做图 新手','help'],['工具说明','用法 查找',manual],['估算工时','每小时 速度',focus('speed')],['快捷键','键盘 操作',()=>{manual();$('topic').value='24';$('topic').dispatchEvent(new Event('change'));$('definition').textContent='Ctrl + Z 撤销，Ctrl + Y 重做。Alt + Q 搜索命令。按住 Alt 点击取色，空格加左键填充，右键擦除，中键平移，滚轮缩放。'}]]
   }

@@ -1,3 +1,4 @@
+import {detailMap,polymer} from './material.js'
 // An orthographic ray crosses a few grid cells, regardless of the full matrix size.
 // One texture texel per bead. The hole, top, rounded lip and inner and outer walls
 // are intersected in 3D. A transparent texel is an actual empty position.
@@ -10,6 +11,8 @@ const fragment=`#version 300 es
 precision highp float;
 precision highp int;
 uniform sampler2D art;
+uniform sampler2D paperMap;
+${polymer}
 uniform vec2 screen,origin,board,orientation;
 uniform float bead,tilt,night;
 uniform int finish;
@@ -28,13 +31,15 @@ vec3 shade(vec2 pix){
   vec2 base=origin+uv.x*across+uv.y/cs*away;
   vec2 top=base-.5*h*dir;
   vec2 floorP=base+.5*h*dir;
-  vec2 light=vec2(-.34,-.52);
-  vec3 table=mix(vec3(.898,.889,.846),vec3(.093,.159,.16),night);
-  table*=1.04-.18*dot(uv*bead/screen,uv*bead/screen);
+  vec2 light=-.37*across-.52*away;
+  vec3 table=mix(vec3(.90,.882,.834),vec3(.085,.158,.165),night);
+  vec2 sheet=floorP*vec2(1./20.,1./11.72);
+  float fiber=finish==0?0.:textureLod(paperMap,sheet,max(0.,log2(25.6/bead))).r-.502;
+  table*=1.036-.16*dot(uv*bead/screen,uv*bead/screen)+fiber*.44;
   vec2 shadow=floorP+light*.56;
-  float ao=sampleCell(floorP).a,soft=sampleCell(shadow).a;
-  float central=length(fract(floorP)-.5);
-  table*=1.-.24*ao-.20*soft-.12*ao*smoothstep(.1,.52,central);
+  float contact=sampleCell(floorP).a*(1.-smoothstep(.43,.64,length(fract(floorP)-.5)));
+  float soft=sampleCell(shadow).a*(1.-smoothstep(.27,.66,length(fract(shadow)-.5)));
+  table*=1.-.27*contact-.28*soft;
   vec2 grid=floor(top);
   vec2 stepCell=sign(dir);
   vec2 unit=1./max(abs(dir),vec2(.00001));
@@ -64,16 +69,30 @@ vec3 shade(vec2 pix){
         float edge=1.-smoothstep(0.,.066,rim);
         float bend=wall?.58+.42*smoothstep(0.,.048,z):.56*edge;
         vec3 normal=normalize(mix(vec3(0.,0.,1.),side,bend));
+        // A slight variation in the cut plane catches the same softbox at
+        // different angles. Keep the grid, outside edge and bore unchanged.
+        vec2 slope=fract(grid*mat2(.75488,.56984,.37331,.81917))-.5;
+        normal=normalize(normal+vec3(slope*.061*(1.-bend),0.));
+        float rough=finish==0?.5:surface(normal,grid,v,z,bead);
         float diff=max(0.,dot(normal,key));
-        float spec=pow(max(0.,dot(normal,normalize(viewDir+key))),34.);
-        float fromRight=pow(max(0.,dot(normal,normalize(viewDir+vec3(.87,.3,.54)))),43.);
-        float fresnel=pow(clamp(1.-dot(normal,viewDir),0.,1.),3.);
+        vec3 ray=reflect(-viewDir,normal);
+        float facing=clamp(dot(normal,viewDir),0.,1.);
+        float fresnel=pow(1.-facing,3.);
+        float spec=pow(max(0.,dot(normal,normalize(viewDir+key))),mix(88.,25.,rough));
+        vec2 env=vec2(dot(ray.xy,across),dot(ray.xy,away));
+        float window=exp(-abs(env.y+.42)*mix(34.,9.,rough))*(1.-smoothstep(.24,.76,abs(env.x+.26)));
+        float strip=exp(-abs(env.x-.68)*19.)*(1.-smoothstep(.38,.92,abs(env.y)));
         float lift=clamp(z/h,0.,1.);
-        float ambient=inside?(.62-.35*lift):1.-.34*lift;
+        float ambient=inside?(.54-.39*lift):1.-.42*lift;
         float between=sampleCell(grid+.5+radial*.61).a;
-        if(wall&&!inside)ambient*=1.-between*.32*smoothstep(.05,.35,z);
-        vec3 body=(rgb.rgb*(.69+.37*diff)+vec3(.024,.018,.01))*ambient;
-        body+=vec3(1.,.958,.89)*(.32*spec+.16*fromRight+.16*fresnel+.025*edge)*ambient;
+        if(wall&&!inside)ambient*=1.-between*.48*smoothstep(.015,.39,z);
+        // Sky reflected in the recess, warm key opposite a slim cool strip.
+        vec3 body=(rgb.rgb*(.62+.39*diff)+vec3(.017,.013,.011))*ambient;
+        body+=vec3(.021,.038,.052)*(1.-diff)*ambient;
+        body+=vec3(1.,.94,.83)*(.29*spec+.24*window)*(1.13-.38*rough)*ambient;
+        body+=vec3(.72,.86,1.)*(.4*strip+.21*fresnel+.024*edge)*ambient;
+        body+=rgb.rgb*.085*edge*(1.-lift)*smoothstep(.35,1.,diff);
+        body-=.047*body*body*body;
         if(bead<5.)body=mix(rgb.rgb*.89+.04,body,smoothstep(1.5,5.,bead));
         return body;
       }
@@ -93,7 +112,8 @@ void main(){
   color=vec4(v,1.);
 }`
 
-function render(canvas,rows,palette){
+export function previewLens(canvas,redraw){return render(canvas,null,[],redraw)}
+function render(canvas,rows,palette,redraw){
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,preserveDrawingBuffer:true})
   if(!gl)throw Error('此浏览器的立体加速不可用。你仍可正常制图和导出。')
   function compile(type,source){
@@ -107,21 +127,29 @@ function render(canvas,rows,palette){
   gl.linkProgram(program)
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
-  const W=rows[0].length,H=rows.length
-  const texture=gl.createTexture(),colors=new Map(palette.map(c=>[c.code,parseInt(c.previewHEX.slice(1),16)]))
+  const texture=gl.createTexture()
   gl.bindTexture(gl.TEXTURE_2D,texture)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
-  const pixels=new Uint8Array(W*H*4)
-  let k=0
-  for(const row of rows)for(const id of row){
-    const rgb=colors.get(id)
-    pixels[k++]=rgb>>>16;pixels[k++]=(rgb>>>8)&255;pixels[k++]=rgb&255;pixels[k++]=id===null?0:255
-  }
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
   const where=id=>gl.getUniformLocation(program,id)
-  gl.uniform1i(where('art'),0);gl.uniform2f(where('board'),W,H)
-  return {
+  function upload(w,h,rgba){
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,rgba)
+    gl.uniform1i(where('art'),0);gl.uniform2f(where('board'),w,h)
+  }
+  if(rows){
+    const W=rows[0].length,H=rows.length
+    const colors=new Map(palette.map(c=>[c.code,parseInt(c.previewHEX.slice(1),16)]))
+    const pixels=new Uint8Array(W*H*4)
+    let k=0
+    for(const row of rows)for(const id of row){
+      const rgb=colors.get(id)
+      pixels[k++]=rgb>>>16;pixels[k++]=(rgb>>>8)&255;pixels[k++]=rgb&255;pixels[k++]=id===null?0:255
+    }
+    upload(W,H,pixels)
+  }
+  const glaze=detailMap(gl,program,'finishMap',1,'bead-light.webp',redraw)
+  const paper=detailMap(gl,program,'paperMap',2,'paper-light.webp',redraw)
+  return {upload,
     draw({angle,tilt,x,y,bead,night},fine){
       const w=canvas.clientWidth,h=canvas.clientHeight
       const s=Math.min(devicePixelRatio||1,Math.sqrt((fine?1600000:540000)/(w*h)),fine?2:1)
@@ -135,7 +163,7 @@ function render(canvas,rows,palette){
       gl.uniform1f(where('night'),night?1:0);gl.uniform1i(where('finish'),fine?1:0)
       gl.drawArrays(gl.TRIANGLES,0,3)
     },
-    close(){gl.deleteTexture(texture);gl.deleteProgram(program);canvas.width=canvas.height=1}
+    close(){glaze();paper();gl.deleteTexture(texture);gl.deleteProgram(program);canvas.width=canvas.height=1}
   }
 }
 
@@ -248,7 +276,7 @@ export function relief({desk,read,inform}){
     h=scene.rows.length;w=scene.rows[0].length;target=detailPoint(scene.rows)
     q('Title').textContent=scene.name+' · '+w+' × '+h
     try{
-      engine=render(canvas,scene.rows,scene.palette)
+      engine=render(canvas,scene.rows,scene.palette,paint)
       state={night:false};pan=false;q('Pan').setAttribute('aria-pressed','false')
       modal.showModal();observer.observe(canvas);fit()
     }catch(e){inform(e.message)}
