@@ -46,7 +46,7 @@ async function digest(data){
 // Cache the local index, not any uploaded picture or reconstructed matrix.
 let keyRequest
 async function printedEditions(){
-  keyRequest??=fetch(new URL('./plate-keys.json',import.meta.url))
+  keyRequest??=fetch(new URL('./plate-keys.json?shelf3',import.meta.url))
     .then(r=>{if(!r.ok)throw Error();return r.json()})
     .then(keys=>keys.map(({name,x,y,cols,rows,pitch,edge,labels,legacy,...entry})=>({
       name,labels,edge,legacy,oriented:true,plates:[entry],

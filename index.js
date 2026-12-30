@@ -299,7 +299,7 @@ function renderList(){
 }
 async function gallery(){
   if(!works.length)try{
-    ;[works,covers]=await Promise.all([json('./catalog.json?space1'),json('./exhibition.json').catch(()=>({}))])
+    ;[works,covers]=await Promise.all([json('./catalog.json?shelf3'),json('./exhibition.json').catch(()=>({}))])
     for(const f of new Set(works.map(w=>w.series)))$('#filter').add(new Option(f,f))
     const featured=works.find(w=>w.name==='驯雪'&&w.size==='104x104'&&covers[w.normal])
     if(featured){

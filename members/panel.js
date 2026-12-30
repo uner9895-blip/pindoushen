@@ -704,12 +704,12 @@ async function boot(){
       try{current=await api('me')}catch{}
       protectedRoute()
     }
-    await import('../index.js?space1')
+    await import('../index.js?shelf3')
     document.getElementById('go').disabled=false;window.dispatchEvent(new Event('pds-startup-ready'))
     caption()
   }
   try{
-    const r=await fetch(live?'./catalog.json?space1':'./catalog.json',{cache:'no-store'})
+    const r=await fetch(live?'./catalog.json?shelf3':'./catalog.json',{cache:'no-store'})
     for(const item of await r.json())books.set(workId(item.normal.split('/').at(-1)),item)
     const fresh=await api('me')
     if(!live||!working&&(!current||current.user?.id===fresh.user?.id)){current=fresh;showBalance(current.daily)}
