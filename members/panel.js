@@ -1,6 +1,52 @@
+// Prepended to the public entry point. A failed ES module remains failed for this document.
+// Retry a cold GET once, never a download, an API call, an active form or an open workspace.
+;(()=>{
+  const key='pds:startup-retry:1'
+  const events=new AbortController()
+  const on=(type,fn)=>window.addEventListener(type,fn,{capture:true,signal:events.signal})
+  const active=()=>document.getElementById('go')?.disabled===true
+  let touched=false,failed=false
+  for(const type of ['pointerdown','keydown','input','submit'])on(type,()=>{touched=true})
+  // A click may precede execution of this deferred module, especially on a slow connection.
+  const safe=()=>active()&&!touched&&!navigator.userActivation?.hasBeenActive&&
+    performance.now()<15000&&navigator.onLine&&!document.hidden&&
+    !document.getElementById('query')?.value&&
+    !document.querySelector('dialog[open],input:focus,textarea:focus,[contenteditable=true]:focus')
+  function offer(){
+    if(!active()||document.getElementById('pds-retry'))return
+    const bar=document.createElement('div')
+    bar.id='pds-startup';bar.setAttribute('role','alert')
+    bar.textContent='页面未加载完整。'
+    const button=document.createElement('button')
+    button.id='pds-retry';button.type='button';button.textContent='重新加载'
+    button.onclick=()=>{if(active())location.reload()}
+    bar.append(button);document.body.append(bar)
+  }
+  function fail(){
+    if(failed||!active())return
+    failed=true
+    try{
+      const last=Number(sessionStorage.getItem(key)||0)
+      if(safe()&&Date.now()-last>60000){
+        sessionStorage.setItem(key,String(Date.now()))
+        setTimeout(()=>{
+          events.abort()
+          if(safe())location.reload()
+          else offer()
+        },800)
+        return
+      }
+    }catch{/* A restricted browser can still use the manual action. */}
+    events.abort()
+    offer()
+  }
+  on('pds-startup-failed',fail)
+  on('pds-startup-ready',()=>events.abort())
+})()
+
 // The public builder provides the cloud transport. Loopback sessions retain their own local API.
 const online=document.querySelector('script[data-member-mail]')?.dataset.memberMail==='online'
-const live=online?await import('./transport.js?space1'):null
+const live=online?await import('./transport.js?space1').catch(error=>{window.dispatchEvent(new Event('pds-startup-failed'));throw error}):null
 const base='./members/',btn=document.getElementById('my-space')
 const ticket=online?null:location.hash.match(/^#manage-([a-f0-9]{64})$/)?.[1]
 if(ticket)history.replaceState(null,'','#gallery')
@@ -659,7 +705,7 @@ async function boot(){
       protectedRoute()
     }
     await import('../index.js?space1')
-    document.getElementById('go').disabled=false
+    document.getElementById('go').disabled=false;window.dispatchEvent(new Event('pds-startup-ready'))
     caption()
   }
   try{
@@ -692,7 +738,7 @@ btn.onclick=()=>run(async()=>{
   if(owner)await dashboard()
   else await account()
 })
-boot().catch(()=>{note.textContent='图纸馆启动失败，请重新打开网站。'})
+boot().catch(()=>{note.textContent='图纸馆启动失败，请检查网络后重试。';window.dispatchEvent(new Event('pds-startup-failed'))})
 
 window.addEventListener('focus',async()=>{
   if(panel.open)return
