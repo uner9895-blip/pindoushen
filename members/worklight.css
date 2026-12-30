@@ -1,0 +1,94 @@
+/* The landscape belongs to the desk. Chart, reference image and export pixels stay independent. */
+:root{
+  --pds-mist:url("./mist-studio.webp");
+  --pds-moon:url("./night-atelier.webp")
+}
+#maker[open] .mk-viewport{
+  background:linear-gradient(#faf6e425,#e3ece534),var(--pds-mist) center / 100% 100% no-repeat;
+  background-color:#e7eae1;
+  box-shadow:inset 0 1px #17344120,inset 0 -1px #17344124
+}
+#maker[open].night .mk-viewport{
+  background:linear-gradient(#091b3229,#05162255),var(--pds-moon) center / 100% 100% no-repeat #102133
+}
+#maker[open] :is(.mk-in,.mk-side){
+  background:linear-gradient(var(--panel) 5%,color-mix(in srgb,var(--panel) 83%,transparent) 100%),
+    var(--pds-mist) 0 100% / auto 290px no-repeat var(--panel)
+}
+#maker[open] .mk-side{background-position:right bottom}
+#maker[open].night :is(.mk-in,.mk-side){
+  background-image:linear-gradient(var(--panel),#11272ad9),var(--pds-moon)
+}
+#maker[open] .mk-side .mk-brush{
+  background:linear-gradient(92deg,var(--panel) 21%,color-mix(in srgb,var(--panel) 75%,transparent)),
+    var(--pds-mist) 95% 59% / 118% auto
+}
+#maker[open].night .mk-side .mk-brush{background:linear-gradient(96deg,#12272bed,#132d35bf),var(--pds-moon) 88% 60% / 135% auto}
+#maker[open] :is(.mk-view,.mk-tools) button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+
+/* Keep the koi at the entrance. From the first open chart the room looks out over the river. */
+#bench[open]:has(.bnHub)::before{inset:0;background-size:cover;scale:1.06}
+#bench[open]:has(.bnWork,.bnImage){
+  background:linear-gradient(#07142659,#07182a3d),var(--pds-moon) center/cover #0a1927
+}
+/* A single continuous night scene behind both panes. The rulers have their own backing. */
+#bench[open] #bnMain.bnImage #bnView[data-paper=ink]{background:#08152336}
+#bench[open] #bnMain.bnImage #bnView[data-paper=ink] img{background-color:#10202f}
+#bench[open] #bnMain.bnWork{background:linear-gradient(#07152370,transparent 24%,transparent 83%,#071523ad)}
+#bench[open] #bnMain .bnPad{
+  background:linear-gradient(#152839 0 0) left top / 100% 20px no-repeat,
+    linear-gradient(#152839 0 0) left top / 28px 100% no-repeat
+}
+#bench[open] .bnPad #bnView{background:#03172b33;box-shadow:inset 0 0 0 1px #bdd3df1f}
+#bench[open] #bnMain.bnWork aside{
+  backdrop-filter:none;
+  background:linear-gradient(#13293df7 18%,#10243ab3 57%,#0a2033f5 95%)
+}
+#bench[open] #bnMain.reading #bnReadOnly{
+  background:#f9da9d;color:#132b3c;border-color:#fbdfae;font-weight:600
+}
+#bench[open] #bnMain #bnReadOnly:focus-visible{outline-color:#fff7e4}
+#bench[open] #bnMain #bnSwatches button{background:#102536df}
+#bench[open] #bnMain #bnSwatches button[aria-pressed=true]{background:#433b2e;border-color:#f8d199}
+#bench[open] #bnApprove{background:linear-gradient(176deg,#0f2030f6,#142942d4 82%,#0b2032ac),var(--pds-moon) center bottom/cover}
+#bench[open] .bnRecent{background:linear-gradient(145deg,#172e42e6,#0c2134d9)}
+#bench[open] .bnIntro p{color:#f3f7f7}
+#bench[open] .bnIntro p.bnKicker{color:#ffdb9e}
+
+/* Leave space for the framed snow-plum header, then carry the mist down the aisles. */
+body[data-scene=gallery] #gallery::after{
+  content:"";position:fixed;pointer-events:none;z-index:-1;inset:auto 0 0 var(--pds-rail,0px);
+  height:min(84vh,65vw);background:var(--pds-mist) center bottom / 100% auto no-repeat;
+  mask-image:linear-gradient(transparent,#0005 38%,#000);opacity:.24
+}
+#member-desk[open]{
+  background:linear-gradient(#fffcf6 15%,#fffcf6d9 69%,#fffcf694),var(--pds-mist) right bottom/100% auto no-repeat #fffcf6
+}
+#member-desk[open] .desk-empty{
+  padding:28px 4px 40px;color:#213f48;text-shadow:0 1px 2px #fffdf7
+}
+#member-desk[open] .desk-message:not(:empty){background:#fffaf1ed}
+#member-desk[open] :is(input,textarea){background-color:#fffef9}
+@media(max-width:760px){
+  #maker[open] .mk-viewport{
+    background-size:cover,auto 100%;background-position:center,73% center
+  }
+  #bench[open]:has(.bnHub)::before{
+    background-image:linear-gradient(110deg,#071723f0,#0b2134a6 60%,#07192942),var(--pds-river)
+  }
+  #bench[open] .bnIntro p{font-size:14px}
+  #bench[open]:has(.bnWork,.bnImage){background-position:77% 50%}
+  #bench[open] #bnMain.bnWork aside{background:linear-gradient(#14283eef,#07182bd9)}
+  #bench[open] .bnIntroTools button{padding-inline:15px}
+  body[data-scene=gallery] #gallery::after{height:64vh;background-size:auto 100%;background-position:83% bottom}
+}
+/* The phone layout allocates 26px for row labels, not the desktop 28px. */
+@media(max-width:820px) and (orientation:portrait){
+  #bench[open] #bnMain .bnPad{background-size:100% 20px,26px 100%}
+  #bnMain .bnPad #bnX{left:26px;width:calc(100% - 26px)}
+  #bnMain .bnPad #bnY{width:26px}
+}
+@media(forced-colors:active){
+  #maker[open] .mk-viewport,#bench[open] .bnPad #bnView,#member-desk[open]{background:Canvas}
+  body[data-scene=gallery] #gallery::after{display:none}
+}

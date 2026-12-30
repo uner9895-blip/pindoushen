@@ -641,6 +641,13 @@ export function assembly(table,{exit,photo}){
       const cw=Math.round(ww*ratio),ch=Math.round(hh*ratio)
       if(cn.width!==cw||cn.height!==ch){cn.width=cw;cn.height=ch}
       g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,ww,hh)
+      const bx=Math.floor(x),by=Math.floor(y)
+      const inkRect=[bx,by,Math.ceil(x+d*board.w)-bx,Math.ceil(y+d*board.h)-by]
+      const backing=inkRect.join(',')
+      if(cn.dataset.inkRect!==backing){
+        cn.style.background='linear-gradient(#081521,#081521) '+bx+'px '+by+'px / '+inkRect[2]+'px '+inkRect[3]+'px no-repeat'
+        cn.dataset.inkRect=backing
+      }
       rulers(x,y,d,ww,hh,ratio)
       const group=new Set(run())
       const startX=Math.max(0,Math.floor(-x/d)),startY=Math.max(0,Math.floor(-y/d))
@@ -796,7 +803,7 @@ export function assembly(table,{exit,photo}){
     room.addEventListener('keydown',shortcut)
     dispose=()=>{window.removeEventListener('pagehide',remember);remember();clock.close();roomShortcut=null;compact.removeEventListener('change',boards);view?.close();room.removeEventListener('keydown',shortcut)}
     goTo(board,false)
-    tell('点色号高亮，再点恢复全色。格点底不用拼。')
+    tell(recall?'点色号高亮，格点底不用拼。点「记进度」可标记。':'点色号高亮，再点恢复全色。格点底不用拼。')
   }
   return {
     async show(from,item){

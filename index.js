@@ -82,6 +82,7 @@ async function colorTable(){
   return table
 }
 function enterBench(item,restore){
+  if(!window.pdsShelf.allowTool('#bench'))return
   if(!location.hash.startsWith('#bench')){
     const id=performance.now()
     benchEntry={id,title:document.title,y:scrollY,from:location.hash||'#home',item,restore}
@@ -101,7 +102,7 @@ function leaveBench(){
 async function displayBench(){
   if(workshop?.active)return
   try{
-    readyWorkshop??=Promise.all([import('./assembly.js?member1'),colorTable()]).then(([mod,table])=>mod.assembly(table,{
+    readyWorkshop??=Promise.all([import('./assembly.js?light1'),colorTable()]).then(([mod,table])=>mod.assembly(table,{
       exit:leaveBench,photo(file){deskPending=file}
     }))
     workshop=await readyWorkshop
@@ -123,6 +124,7 @@ document.querySelector('#openBench').onclick=e=>{
 }
 // Keep only a pointer to our own in-tab history entry. Shared links have no safe previous page.
 function enter(){
+  if(!window.pdsShelf.allowTool('#make'))return
   if(location.hash!=='#make'){
     entry={from:location.hash==='#gallery'?'gallery':'home',y:scrollY,id:performance.now()}
     history.pushState({studio:entry.id},'','#make')
@@ -141,7 +143,9 @@ function leave(target){
     route()
   }
 }
+let routedClosures=0
 function route(){
+  if(!window.pdsShelf.allowRoute())return
   returning=false
   if(location.hash==='#bench'){displayBench();return}
   if(workshop?.saving){history.pushState({bench:benchEntry?.id},'','#bench');return}
@@ -169,6 +173,7 @@ function route(){
   if(wasOpen){
     if($('#mk-return').disabled){history.replaceState(null,'','#make');return}
     for(const dialog of maker.querySelectorAll('dialog[open]'))dialog.close()
+    routedClosures++
     maker.close()
   }
   document.body.dataset.scene=scene
@@ -192,7 +197,9 @@ function open(){
     },watermark:mark},printing(table))
     $('#mk-back').onclick=()=>leave('gallery')
     setupCoach(table.colors)
+    window.pdsShelf.studio()
     $('#maker').addEventListener('close',()=>{
+      if(routedClosures){routedClosures--;return}
       if($('#maker').open)return
       if(location.hash==='#make')leave()
       else document.title=location.hash==='#gallery'?'图纸馆 · 拼豆神':homeTitle
@@ -234,7 +241,7 @@ function ballSeries(root,members){
 function renderList(){
   const text=$('#query').value.trim().toLowerCase().replace(/[×X]/g,'x')
   const front=document.body.dataset.scene==='home'
-  const list=front?['驯雪','一伞听雨','失语','圣冕·男版'].map(name=>works.find(w=>w.name===name)).filter(Boolean).concat(works).filter((w,i,all)=>all.indexOf(w)===i).slice(0,4):works.filter(w=>(w.name+w.size+w.series+(w.series==='迷你立体球'?'精灵球合集':'')).toLowerCase().includes(text)&&(!$('#filter').value||$('#filter').value===w.series))
+  const list=front?['驯雪','一伞听雨','失语','圣冕·男版'].map(name=>works.find(w=>w.name===name)).filter(Boolean).concat(works).filter((w,i,all)=>all.indexOf(w)===i).slice(0,4):window.pdsShelf.filter(works).filter(w=>(w.name+w.size+w.series+(w.series==='迷你立体球'?'精灵球合集':'')).toLowerCase().includes(text)&&(!$('#filter').value||$('#filter').value===w.series))
   $('#total').textContent=works.length?list.length+' 件':''
   archive.sync()
   const root=$('#shelf')
@@ -282,6 +289,7 @@ function renderList(){
       }
       q('.links').append(read)
     }
+    window.pdsShelf.decorate(card,w)
     if(balls.length>1&&w.series==='迷你立体球'){
       album??=ballSeries(root,balls)
       album.append(card)
@@ -291,7 +299,7 @@ function renderList(){
 }
 async function gallery(){
   if(!works.length)try{
-    ;[works,covers]=await Promise.all([json('./catalog.json?g4'),json('./exhibition.json').catch(()=>({}))])
+    ;[works,covers]=await Promise.all([json('./catalog.json?space1'),json('./exhibition.json').catch(()=>({}))])
     for(const f of new Set(works.map(w=>w.series)))$('#filter').add(new Option(f,f))
     const featured=works.find(w=>w.name==='驯雪'&&w.size==='104x104'&&covers[w.normal])
     if(featured){
@@ -313,7 +321,7 @@ $('.river-actions a[href="#make"]').onclick=e=>{
   e.preventDefault();enter()
 }
 $('#query').oninput=$('#filter').onchange=renderList
-window.addEventListener('hashchange',route)
+window.addEventListener('hashchange',()=>window.pdsShelf.routeFromHistory(route))
 plum()
 valley()
 lightTable($('#shelf'))

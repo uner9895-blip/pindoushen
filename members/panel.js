@@ -1,10 +1,10 @@
 // The public builder provides the cloud transport. Loopback sessions retain their own local API.
 const online=document.querySelector('script[data-member-mail]')?.dataset.memberMail==='online'
-const live=online?await import('./transport.js'):null
+const live=online?await import('./transport.js?space1'):null
 const base='./members/',btn=document.getElementById('my-space')
 const ticket=online?null:location.hash.match(/^#manage-([a-f0-9]{64})$/)?.[1]
 if(ticket)history.replaceState(null,'','#gallery')
-let owner='',data,current,working=false,tab='pending'
+let owner='',data,current,working=false,tab='pending',shell
 const results={pending:'待审核',published:'已发布',rejected:'已退回',unpublished:'已下架'}
 const panel=document.createElement('dialog')
 panel.id='member-desk'
@@ -81,8 +81,9 @@ function show(title,large=false){
   panel.scrollTop=0
 }
 function caption(){
+  shell?.reflect()
   btn.hidden=false
-  btn.textContent=owner?'站主管理':current?.user?'我的图纸':'登录 / 注册'
+  btn.textContent=owner?'站主管理':current?.user?(live?'个人主页':'我的图纸'):'登录 / 注册'
 }
 panel.oncancel=e=>{if(working)e.preventDefault()}
 panel.onclose=()=>{if(!panel.open){pending=null;release();body.replaceChildren()}}
@@ -104,6 +105,7 @@ function login(mode='login',previous=''){
     reset?'用注册邮箱收验证码。重设后，请在所有设备上重新登录。':
     single?'本次只给你自己的 QQ 邮箱发一封验证邮件，请留在此页完成注册。':
     mailMode==='self'?'仅限本次试用期间注册的账号。':
+    live?'登录后可以制图、跟拼、投稿和收藏。每天选 '+(current?.daily?.maximum||1)+' 件图纸，总图、镜像和清单各下载一次。':
     '每天免费领 '+(current?.daily?.maximum||1)+' 件，同件当天可重复下载。'
   el('p',body,info)
   const form=el('form',body)
@@ -113,7 +115,7 @@ function login(mode='login',previous=''){
     ${proof?' <div class="desk-code"><label>邮箱验证码<input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 位数字" required></label><button type="button" id="desk-send">获取验证码</button></div>':''}
     ${bind?'<label>旧用户名<input name="username" required autocomplete="nickname" minlength="2" maxlength="24" placeholder="以前注册的用户名"></label>':''}
     <label>${bind?'原密码':reset?'新密码':'密码'}<input name="password" type="password" autocomplete="${bind||!proof?'current-password':'new-password'}" required minlength="${proof&&!bind?8:1}" maxlength="64" placeholder="${proof&&!bind?'8 至 64 位，请勿使用常用密码':'请输入密码'}"></label>
-    ${mode==='register'?'<details class="desk-nickname"><summary>设置投稿昵称（选填）</summary><label>昵称<input name="username" autocomplete="nickname" minlength="2" maxlength="24" pattern="[a-zA-Z0-9_一-龥]{2,24}" placeholder="不填会自动取名"></label></details>':''}
+    ${!live&&mode==='register'?'<details class="desk-nickname"><summary>设置投稿昵称（选填）</summary><label>昵称<input name="username" autocomplete="nickname" minlength="2" maxlength="24" pattern="[a-zA-Z0-9_一-龥]{2,24}" placeholder="不填会自动取名"></label></details>':''}
     <div class="desk-actions"><button type="submit" class="desk-primary">${submitLabel}</button><button type="button" id="desk-switch">${proof?'返回登录':'注册新账号'}</button></div>`
   const {email,code}=form.elements
   email.value=previous
@@ -129,7 +131,7 @@ function login(mode='login',previous=''){
   }
   el('small',body,
     mailMode==='self'?'这里的密码是拼豆神试用密码。不要填写 QQ 密码或邮箱授权码。':
-    mailMode==='disabled'?'发信尚未开启，暂无法获取验证码。':'投稿只展示昵称，邮箱不会公开。')
+    mailMode==='disabled'?'发信尚未开启，暂无法获取验证码。':'邮箱不会公开，头像与昵称审核后才展示。')
   let ticket='',sentTo='',waitUntil=0,timer
   const send=q('#desk-send')
   const address=()=>email.value.trim().toLowerCase()
@@ -197,7 +199,19 @@ function card(item,root){
   el('small',info,(results[item.status]||'处理中')+'　'+date(item.updatedAt))
   if(item.reason)el('p',info,'站主留言　'+item.reason)
 }
+async function refresh(){
+  current=await api('me')
+  caption();showBalance(current.daily)
+  if(!current.user)login()
+  return current
+}
+async function logout(){
+  await api('logout',{})
+  current=null;caption();await refresh()
+  say('已退出登录')
+}
 async function account(){
+  if(shell)return shell.profile.home()
   current=await api('me');caption();showBalance(current.daily)
   if(!current.user){login();return}
   show('我的图纸')
@@ -249,7 +263,8 @@ function compose(){
         reader.readAsDataURL(file)
       })
       await api('submit',{title:form.elements.title.value,summary:form.elements.summary.value,png,permission:form.elements.permission.checked})
-      await account();say('已交给站主，审核前仅你和站主可见。')
+      if(shell)await shell.profile.home(1);else await account()
+      say('已交给站主，审核前仅你和站主可见。')
     })
   }
 }
@@ -258,27 +273,44 @@ async function drawWall(page=1){
   wall.hidden=!list.total;wall.replaceChildren()
   if(!list.total)return
   const head=el('div',wall,null,'desk-between')
-  el('h3',head,'玩家投稿 · '+list.total)
+  const expanded=wall.dataset.open==='yes'
+  if(live){
+    const toggle=el('button',head,'玩家投稿 · '+list.total,'pds-switch')
+    toggle.setAttribute('aria-expanded',String(expanded))
+    toggle.setAttribute('aria-controls','pds-contributions')
+    toggle.onclick=()=>{
+      const active=wall.dataset.open!=='yes'
+      wall.dataset.open=active?'yes':'no'
+      toggle.setAttribute('aria-expanded',String(active))
+    }
+  }else el('h3',head,'玩家投稿 · '+list.total)
   if(page>1)action(head,'上一页',()=>drawWall(page-1))
   if(list.hasMore)action(head,'下一页',()=>drawWall(page+1))
   const holder=el('div',wall,null,'desk-strip')
+  holder.id='pds-contributions'
   for(const item of list.items){
     const card=el('article',holder)
     const a=el('a',card)
     a.target='_blank';a.rel='noopener';a.dataset.work=item.title;a.href=base+'image?id='+item.id
     const im=el('img',a);im.src=live?'data:image/png;base64,'+item.thumb:base+'thumb?id='+item.id;im.alt=item.title
-    el('strong',card,item.title);el('small',card,'作者　'+item.by)
+    el('strong',card,item.title)
+    if(shell&&item.author)action(card,item.by,()=>shell.profile.author(item.author),'pds-author')
+    else el('small',card,'作者　'+item.by)
+    if(shell){
+      el('small',card,'色数、颗数未知')
+      shell.favorite(card,item.id,item.title)
+    }
     const link=el('a',card,'下载总图')
     link.href=base+'download?id='+item.id;link.download=item.title+'.png';link.dataset.work=item.title
   }
 }
 
-const tabs={pending:'待审核',published:'已发布',archive:'退回与下架',users:'用户',downloads:'下载记录',policy:'领取规则'}
+const tabs={pending:'待审核',...(live?{profiles:'资料审核'}:{}),published:'已发布',archive:'退回与下架',users:'用户',downloads:'下载记录',policy:'领取规则'}
 function count(label,n,at){
   const b=el('button',at)
   el('strong',b,n);el('small',b,label);return b
 }
-async function dashboard(next=tab){
+async function dashboard(next=tab,page=0){
   data=await api('manage/data')
   tab=next
   show('站主管理',true)
@@ -291,10 +323,12 @@ async function dashboard(next=tab){
   }
   const menu=el('div',body,null,'desk-tabs')
   for(const [key,label] of Object.entries(tabs)){
-    const b=action(menu,label,()=>dashboard(key))
+    // Re-selecting the policy tab must not replace a form as the operator types.
+    const b=action(menu,label,()=>key===tab&&key==='policy'?q('#desk-rule input')?.focus():dashboard(key))
     b.setAttribute('aria-pressed',String(key===tab))
   }
-  if(tab==='policy')rules(data.daily)
+  if(tab==='profiles')await shell.profile.moderation(page)
+  else if(tab==='policy')rules(data.daily)
   else if(tab==='users'){
     for(const user of users){
       const row=el('div',body,null,'desk-line')
@@ -310,7 +344,7 @@ async function dashboard(next=tab){
     }
     if(!users.length)el('p',body,'还没有人注册。','desk-empty')
   }else if(tab==='downloads'){
-    el('p',body,live?'这里统计下载请求次数。同一件重复下载不会多扣领取名额。':'这里统计本机版提供文件的次数。只看图不算下载，也无法得知对方是否存进了相册。')
+    el('p',body,live?'每个文件每天最多下载一次。此处统计后台放行次数，无法确认是否保存到设备。':'这里统计本机版提供文件的次数。只看图不算下载，也无法得知对方是否存进了相册。')
     if(data.warning)el('p',body,'部分下载记录未能保存或读取，合计可能不完整。')
     for(const item of downloads){
       const row=el('div',body,null,'desk-line')
@@ -333,7 +367,7 @@ async function dashboard(next=tab){
   el('small',bottom,'原馆藏 '+data.plates+' 张正向图另计 · 投稿占用 '+(data.usage/1048576).toFixed(2)+' MiB')
   const buttons=el('div',bottom,null,'desk-actions')
   action(buttons,'刷新',async()=>{await dashboard();await drawWall()})
-  if(live)action(buttons,'返回我的图纸',account)
+  if(live)action(buttons,'返回个人主页',account)
   else action(buttons,'退出管理',async()=>{await api('manage/leave',{});owner='';caption();panel.close()})
 }
 async function review(item){
@@ -374,20 +408,54 @@ wall.before(note)
 let pending=null,forward=null
 const workId=id=>/^\d{3}-/.test(id)?'book-'+id.slice(0,3):id
 const books=new Map()
+let resetTimer
+function scheduleReset(daily){
+  clearTimeout(resetTimer)
+  if(!daily.player)return
+  const next=Date.parse(daily.day+'T00:00:00+08:00')+86400000
+  // Relative to the server clock, even when the device is abroad.
+  const wait=next-(daily.checkedAt||Date.now())
+  if(!Number.isFinite(wait)||wait<0||wait>86400000)return
+  resetTimer=setTimeout(async()=>{
+    try{
+      const d=await api('daily')
+      showBalance(d)
+      if(panel.open&&q('.desk-today')&&!working&&d.player){
+        const old=q('.desk-today')
+        const holder=document.createElement('div')
+        today(d,holder)
+        old.replaceWith(holder.firstChild)
+        say('北京时间已过零点，领取与下载次数已更新。')
+      }
+    }catch{note.textContent='新一天的名额尚未读取，请刷新。'}
+  },wait+250)
+}
 function showBalance(daily){
   if(!daily)return
+  if(live){
+    scheduleReset(daily)
+    if(current?.user&&current.user.id===daily.player)current.daily=daily
+    else if(!daily.player&&current?.user){current=null;caption()}
+    for(const a of document.querySelectorAll('a[download]')){
+      const u=new URL(a.href)
+      const id=u.searchParams.get('id')||u.pathname.split('/').at(-1)
+      a.classList.toggle('pds-taken',daily.downloaded?.includes(id)===true)
+    }
+  }
   note.replaceChildren()
   const summary=daily.remaining?'今天还可领 '+daily.remaining+' 件':'今天的名额已用完'
   el('strong',note,daily.player?summary:'游客预览')
-  el('span',note,daily.player?'已领图纸可重下 · 北京时间零点更新':'登录后每天免费领 '+daily.maximum+' 件，正向、镜像和清单合计一件')
-  if(daily.player&&!owner)action(note,'查看今日领取',account)
+  el('span',note,daily.player?(live?'看图和跟拼不限次数 · 每份文件每天下载一次':'已领图纸可重下 · 北京时间零点更新'):'登录后每天免费领 '+daily.maximum+' 件，正向、镜像和清单合计一件')
+  if(daily.player&&!owner)action(note,'查看今日领取',()=>shell?shell.profile.home(2):account())
 }
 function rules(ob){
   const {maximum,revision,total,people}=ob
-  el('p',body,'今天有 '+people+' 人领取，共计 '+total+' 件。同一账号重复下载同一作品只计一件。')
+  el('p',body,'今天有 '+people+' 人领取，共计 '+total+' 件。'+(live?'同一作品的总图、镜像和清单各能下载一次。查看和跟拼不限次数。':'同一账号重复下载同一作品只计一件。'))
   const form=el('form',body)
   form.id='desk-rule'
   form.innerHTML='<label>每个免费账号每天能领几件<input name="maximum" type="number" min="1" max="100" required step="1"></label><small>按北京时间每天零点重置。修改后立即生效，今天领过的作品仍可重下。游客只看预览，自己制图不扣名额。</small><div class="desk-actions"><button class="desk-primary">保存规则</button></div>'
+  if(live)form.previousElementSibling.textContent='今天有 '+people+' 人领取，共计 '+total+' 件。看图和跟拼不限次数，下载按文件分别记录。'
+  if(live)form.querySelector('small').textContent='北京时间零点更新。每件已有的总图、镜像、清单各限一次，查看和跟拼不扣下载次数。'
   form.elements.maximum.value=maximum
   form.onsubmit=e=>{
     e.preventDefault()
@@ -399,10 +467,10 @@ function rules(ob){
     })
   }
 }
-function today(daily){
-  const group=el('section',body,null,'desk-today')
+function today(daily,parent=body){
+  const group=el('section',parent,null,'desk-today')
   el('strong',group,'今日已领 '+daily.picked.length+' 件 · '+(daily.remaining?'还可领 '+daily.remaining+' 件':'明天再领'))
-  el('small',group,'北京时间零点更新 · 当天可重复下载')
+  el('small',group,live?'北京时间零点更新 · 每份文件各下载一次':'北京时间零点更新 · 当天可重复下载')
   for(const key of daily.picked){
     const row=el('div',group,null,'desk-between')
     const item=books.get(key)
@@ -410,12 +478,14 @@ function today(daily){
       const entry=current.daily.submitted?.find(v=>v.id===key)
       if(!entry){el('small',row,'这件投稿已下架');continue}
       el('span',row,entry.title)
-      const a=el('a',row,'重下总图')
+      if(daily.downloaded?.includes(key)){el('small',row,'总图已下载');continue}
+      const a=el('a',row,live?'下载总图':'重下总图')
       a.href=base+'download?id='+key;a.download=entry.title+'.png';a.dataset.work=entry.title
       continue
     }
     el('span',row,item.name)
     for(const [k,title] of [['normal','正向'],['mirror','镜像'],['list','清单']])if(item[k]){
+      if(daily.downloaded?.includes(item[k].split('/').at(-1))){el('small',row,title+'已下载');continue}
       const a=el('a',row,title)
       a.href=item[k];a.download=item.name+'_'+title+'.png'
     }
@@ -443,10 +513,16 @@ async function choose(id,title,doIt,reason){
   showBalance(d)
   const key=workId(id)
   if(!d.player)return gate(()=>choose(id,title,doIt,reason))
+  if(live&&reason==='首次下载'&&d.downloaded?.includes(id)){
+    show('这份文件今天已下载')
+    el('p',body,'北京时间零点刷新。今天仍能查看色号、跟拼和下载其他未领取的文件。')
+    today(d)
+    return
+  }
   if(d.picked.includes(key))return ready(doIt)
   show(d.remaining?'领取图纸':'今日名额已用完')
   if(!d.remaining){
-    el('p',body,'明天零点（北京时间）恢复 '+d.maximum+' 个名额。今天领过的图纸还能打开和下载。')
+    el('p',body,'明天零点（北京时间）恢复 '+d.maximum+' 个名额。今天已领的图纸仍然可以打开。')
     const options=el('div',body,null,'desk-actions')
     action(options,'查看已领作品',account,'desk-primary')
     action(options,'继续逛',()=>panel.close())
@@ -461,7 +537,7 @@ async function choose(id,title,doIt,reason){
   el('strong',info,title)
   el('small',info,work?work.size.replace('x',' × ')+' 格':'玩家投稿')
   el('p',body,d.remaining===1?'这是今天最后一个免费名额。':reason+'使用 1 个名额，领取后剩 '+(d.remaining-1)+' 个。')
-  el('small',body,work?'正向、镜像、清单和「去拼豆」合计一件，今天可以重复使用。':'今天重复下载这份投稿，不再扣名额。')
+  el('small',body,live?'选定后，今天可反复看图、跟拼。已有的总图、镜像、清单各可下载一次，北京时间零点更新。':work?'正向、镜像、清单和「去拼豆」合计一件，今天可以重复使用。':'今天重复下载这份投稿，不再扣名额。')
   const row=el('div',body,null,'desk-actions')
   action(row,'确认领取',async()=>{
     const accepted=await api('claim',{id,day:d.day,revision:d.revision,player:d.player})
@@ -480,7 +556,13 @@ function fullPreview(id,title,img,doIt){
   action(row,'返回',()=>panel.close())
 }
 function download(id,filename){
-  if(live)return live.save(id,filename)
+  if(live)return live.save(id,filename).then(()=>{
+    if(current?.daily?.downloaded){
+      if(!current.daily.downloaded.includes(id))current.daily.downloaded.push(id)
+      showBalance(current.daily)
+    }
+    shell.toast('已请求保存 · 这份文件今天已下载')
+  })
   const a=document.createElement('a')
   a.href=base+(id.startsWith('sub_')?'download':'file')+'?id='+id
   a.download=filename
@@ -497,20 +579,26 @@ function toolsLogin(next){
   gate(()=>{panel.close();next()})
 }
 function protectedRoute(){
-  if(live)return false
   const hash=location.hash
   if(!['#make','#bench'].includes(hash)||current?.user)return false
   history.replaceState(null,'','#gallery')
-  toolsLogin(()=>{location.hash=hash})
+  if(!panel.open)toolsLogin(()=>{location.hash=hash})
   return true
 }
 function handleLink(e){
   const a=e.target.closest?.('a,button')
   if(!a||a===forward)return
-  if(!live&&a.matches('#go,#openBench,a[href="#make"],a[href="#bench"]')){
-    if(current?.user)return
+  if(a.matches('#go,#openBench,a[href="#make"],a[href="#bench"]')){
+    if(current?.user&&!live)return
     e.preventDefault();e.stopImmediatePropagation()
-    toolsLogin(()=>pass(a))
+    if(!current?.user)toolsLogin(()=>pass(a))
+    else run(async()=>{
+      const d=await api('daily')
+      showBalance(d)
+      if(!d.player)return toolsLogin(()=>pass(a))
+      if(d.player!==current?.user?.id)throw Error('账号已变化，请重新打开网站')
+      pass(a)
+    })
     return
   }
   const bench=a.matches('.toBench')
@@ -539,7 +627,25 @@ function handleLink(e){
   })
 }
 async function boot(){
-  if(live)window.pdsOriginal=live.response
+  if(live){
+    window.pdsOriginal=live.response
+    const {integrate}=await import('./atelier.js?space1')
+    shell=integrate({el,action,api,body,show,run,say,books,compose,today,dashboard,logout,live,refresh,drawWall,
+      card,panel,btn,gate,login,current:()=>current,protectedRoute,showBalance})
+    window.addEventListener('pds-session-expired',()=>{
+      current=null;caption()
+      note.textContent='登录已过期，请重新登录。'
+      if(['#make','#bench'].includes(location.hash)){
+        const route=location.hash
+        if(!panel.open){
+          gate(()=>{panel.close();location.hash=route})
+          panel.addEventListener('close',()=>{
+            if(!current?.user&&location.hash===route)location.hash='gallery'
+          },{once:true})
+        }
+      }
+    })
+  }
   document.addEventListener('click',handleLink,true)
   window.addEventListener('hashchange',protectedRoute,true)
   window.pdsBookAccess=(id,open)=>{
@@ -547,19 +653,32 @@ async function boot(){
     if(item)run(()=>choose(id,item.name,open,'在拼豆台读取这张图'))
   }
   if(live){
-    await import('../index.js?member1')
+    const requested=['#make','#bench'].includes(location.hash)
+    if(requested){
+      try{current=await api('me')}catch{}
+      protectedRoute()
+    }
+    await import('../index.js?space1')
     document.getElementById('go').disabled=false
     caption()
   }
   try{
-    const r=await fetch('./catalog.json',{cache:'no-store'})
+    const r=await fetch(live?'./catalog.json?space1':'./catalog.json',{cache:'no-store'})
     for(const item of await r.json())books.set(workId(item.normal.split('/').at(-1)),item)
     const fresh=await api('me')
-    if(!live||!current&&!working){current=fresh;showBalance(current.daily)}
+    if(!live||!working&&(!current||current.user?.id===fresh.user?.id)){current=fresh;showBalance(current.daily)}
   }catch{note.textContent='未能读取登录状态，请刷新后重试。'}
   caption()
   if(!ticket)protectedRoute()
   if(!live)await import('../index.js?flow1')
+  if(shell&&!panel.open){
+    const url=new URL(location.href),id=url.searchParams.get('author')
+    if(id){
+      url.searchParams.delete('author')
+      history.replaceState(history.state,'',url)
+      await run(()=>shell.profile.author(id))
+    }
+  }
 
   if(ticket)await run(async()=>{
     show('站主管理',true)
@@ -579,7 +698,7 @@ window.addEventListener('focus',async()=>{
   if(panel.open)return
   try{
     const fresh=await api('me')
-    if(panel.open)return
+    if(panel.open||working)return
     current=fresh;caption();showBalance(current.daily)
     await drawWall()
   }catch{}

@@ -1,0 +1,102 @@
+/* Local cinema study. The photo plane, highlights and distant valley
+   are fixed to different depths. No adjustments to the printable colours. */
+@font-face{font-family:Xue;src:url('./xue-type.woff2') format('woff2');font-weight:400;font-display:swap}
+:root{--snowtype:Xue,var(--brush)}
+#valley{background:#140f1b}
+#valley .scene{background:#120f17}
+#siteHead:not(.browsing){text-shadow:0 2px 10px #0a0914}
+[data-scene=gallery] #siteHead{text-shadow:none}
+[data-scene=home] #siteHead:not(.browsing){background:linear-gradient(#0d0b16be,#17101f42 64%,transparent);color:#fffbf0}
+[data-scene=home] #siteHead:not(.browsing) #go{background:#1e192d68;color:#fff7ea;border-color:#f7e6cc91}
+#valley .scene .panorama{overflow:hidden;background:#14151e}
+#valley .scene #range{object-position:0% 55%;transform-origin:21% 78%;filter:saturate(.82) brightness(.83)}
+#frame{position:absolute;right:-1.4%;top:50%;width:clamp(61vw,114svh,78vw);aspect-ratio:1;translate:0 -47%;transform-origin:62% 43%;isolation:isolate;
+  mask-image:linear-gradient(to right,transparent 0%,#0002 4%,#000b 15%,black 23%),linear-gradient(to top,transparent 0%,#000 11%);mask-composite:intersect}
+#frame #dawn{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#frame .sidelight{position:absolute;inset:0;pointer-events:none;
+ background:var(--winter-light,none) center/cover no-repeat;
+ mix-blend-mode:screen;filter:brightness(1.24) contrast(2.7) saturate(.68);
+ mask-image:linear-gradient(112deg,transparent 0%,transparent 39%,#000c 49%,transparent 57%,transparent 100%);
+ mask-size:255% 100%;mask-repeat:no-repeat;
+ clip-path:polygon(0 0,87% 0,100% 9%,100% 40%,79% 31%,58% 21%,29% 34%,19% 55%,36% 67%,69% 100%,0 100%);
+ animation:lightCross 11s ease-in-out infinite alternate}
+@keyframes lightCross{0%{mask-position:96% 0;opacity:.38}38%{opacity:.24}72%{opacity:.5}100%{mask-position:7% 0;opacity:.3}}
+.eye{position:absolute;pointer-events:none;border-radius:50%;width:.95%;height:.73%;background:radial-gradient(ellipse,#fff,#fff9d5b0 13%,#ffe0ae5b 28%,transparent 73%);mix-blend-mode:screen;animation:catchlight 6.1s ease-in-out infinite alternate}
+#frame .eye.l{top:33.66%;left:36.16%}
+#frame .eye.r{top:30.1%;left:56.36%;animation-delay:-.28s}
+#frame .glass{top:47.3%;left:86.4%;width:2.65%;height:2.12%;background:radial-gradient(ellipse,#fff 0%,#e6eeffcf 5%,#8bcfff67 18%,#919eff36 36%,transparent 71%);animation:ice 7s ease-in-out infinite alternate}
+@keyframes catchlight{from{opacity:.35;transform:translate(-12%,-4%)}52%{opacity:1}to{opacity:.55;transform:translate(15%,13%)}}
+@keyframes ice{0%{transform:translate(14%,12%) scale(.7);opacity:.46}48%{opacity:1}100%{opacity:.56;transform:translate(-26%,27%) scale(1.4)}}
+#frame.locked>*{animation-play-state:paused!important}
+#snowfield{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
+#valley .scene .breath{background:linear-gradient(90deg,#1210211a,#110e2080 14%,#120d1b5c 29%,transparent 52%),linear-gradient(0deg,#0f0c19a8,transparent 18%)}
+#valley .scene::after{background:linear-gradient(to top,#0d0a15db,#100d1900 17%)}
+#valley .prologue .script{margin-left:4%;text-shadow:0 2px 12px #1309179e}
+#valley .script .cue{font-size:14px;letter-spacing:.42em;color:#ffe0ac}
+#valley #riverTitle{font:400 clamp(108px,min(12.6vw,22svh),225px)/1.08 var(--snowtype);margin:clamp(21px,3svh,48px) 0 9px -.08em;color:#fcf5e8;gap:0;letter-spacing:.02em;filter:drop-shadow(0 5px 22px #100d1496)}
+#valley #riverTitle b:first-child{rotate:-3deg}
+#valley #riverTitle b:nth-child(2){transform:translate(-.115em,.06em) rotate(3deg)}
+#valley #riverTitle em{font-size:.115em;translate:-.32em .53em}
+#valley .editionSize{display:block;font:400 16px/1.6 "Microsoft YaHei",sans-serif;letter-spacing:.24em;color:#fff6e4;margin-top:21px}
+#valley .river-actions{margin-top:clamp(26px,4.8svh,65px);gap:clamp(18px,2vw,36px)}
+#valley .river-actions a{white-space:nowrap;font-size:16px;letter-spacing:.07em;min-height:51px}
+#valley .river-actions a:first-child{gap:18px;padding:11px 22px;color:#201728;background:#f7dbad;text-shadow:none}
+#valley .river-actions a:first-child:hover{background:#ffeece}
+#valley .river-actions a:last-child{gap:9px;color:#fff}
+#valley .river-actions a:last-child svg{width:18px;stroke-width:1.6}
+#valley .river-actions a:last-child:hover svg{transform:translateY(3px)}
+.editionLinks{display:flex;align-items:center;gap:0;margin-top:10px;color:#fff4e2;font:14px/1.45 "Microsoft YaHei",sans-serif;letter-spacing:.08em}
+.editionLinks a{display:inline-flex;align-items:center;min-height:38px;white-space:nowrap}
+.editionLinks a+a:before{content:'';display:inline-block;width:1px;height:13px;background:#ebd6b27d;margin:0 18px}
+.editionLinks a:hover{color:#ffe3ab;text-decoration:underline}
+#beyond{background:linear-gradient(90deg,#110f1ef7,#18132299 73%,#17142366),url('./winter-pass.webp') center / cover}
+.caption h2{font:400 clamp(61px,min(10.5vw,17svh),186px)/1.07 var(--snowtype);letter-spacing:-.025em}
+.caption a{margin-right:22px}
+.caption a:last-child{color:#fff2e7;border:0}
+#valley .mount{right:calc(12% + (38vw - min(1.35vw,2.01svh)) * (1 - var(--reveal)));transform:translateY(-50%) scale(var(--frame))}
+#beyond .mount img{box-shadow:0 28px 84px #0b0a15a6,0 0 0 1px #fff0cf6e}
+#valley .trace{gap:14px}
+#valley #sceneIndex{margin:0}
+@media(max-aspect-ratio:6/5) and (orientation:landscape){
+ #frame{translate:0 -50%;mask-image:linear-gradient(90deg,transparent 0%,#000 27%),linear-gradient(0deg,transparent,#000 20% 93%,transparent);mask-composite:intersect}
+}
+@media(max-aspect-ratio:1/1){
+ #frame{width:min(106vw,78svh);top:2%;right:50%;translate:50% 0;mask-image:linear-gradient(180deg,transparent 0%,#000 10% 64%,#000d 76%,transparent 100%)}
+ #valley .scene #range{object-position:10% 50%}
+ #valley .scene .breath{background:linear-gradient(to top,#0d0b18ba 4%,#16122690 27%,transparent 59%)}
+ #valley .prologue{padding-top:clamp(44svh,100vw,54svh);justify-content:flex-start}
+ #valley .prologue .script{margin:0 0 0 3%}
+ #valley .script .cue{font-size:12px;letter-spacing:.35em}
+ #valley #riverTitle{font-size:min(24vw,11.4svh);margin:1.4svh 0 .8svh -.05em}
+ #valley #riverTitle em{font-size:.155em}
+ #valley .editionSize{font-size:14px;margin:1.45svh 0 0}
+ #valley .river-actions{margin-top:2.3svh;gap:25px}
+ #valley .river-actions a{font-size:15px;min-height:44px}
+ #valley .river-actions a:first-child{padding:10px 16px}
+ .editionLinks{margin-top:4px;font-size:13px}
+ #valley .mount{right:50%;top:calc(36% + 14% * (1 - var(--reveal)));transform:translate(calc(50% - 45% * (1 - var(--reveal))),-50%) scale(var(--frame))}
+ .caption h2{font-size:6.3svh;margin:5px auto}
+ .caption a{margin:8px 12px 0}
+}
+@media(max-aspect-ratio:1/1) and (min-aspect-ratio:3/5){
+ #frame{width:95vw;top:-4%}
+ #valley .prologue{padding-top:55svh}
+}
+@media(max-aspect-ratio:1/1) and (max-height:710px){
+ #valley .prologue{padding-top:49svh}
+ #valley .editionSize{margin-top:1svh}
+ #valley .river-actions{margin-top:1.35svh;gap:17px}
+ #valley .river-actions a{font-size:14px}
+}
+@media(max-height:580px) and (orientation:landscape){
+ #valley .script .cue,#valley .editionSize{display:none}
+ #valley #riverTitle{font-size:21svh;margin-top:7px}
+ #valley .river-actions{margin-top:14px}
+ #valley .river-actions a{min-height:39px;font-size:13px}
+ #valley .river-actions a:first-child{padding:6px 12px}
+ .editionLinks{margin:0;font-size:12px}
+ #valley .mount{width:52svh;right:calc(14% + (36vw - 2svh) * (1 - var(--reveal)))}
+ .caption h2{font-size:15svh}
+ .caption a{font-size:13px;gap:5px;margin-top:9px;margin-right:15px}
+}
+@media(prefers-reduced-motion:reduce){#frame .eye,#frame .sidelight,#snowfield{display:none}}

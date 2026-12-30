@@ -34,6 +34,7 @@ async function callCloud(request,signal){
 }
 async function rpc(action,fields={}){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000)
+  const sentToken=token
   let response,data
   try{
     if(endpoint==='uniCloud'){
@@ -46,15 +47,17 @@ async function rpc(action,fields={}){
         body:JSON.stringify({...fields,action,token}),signal:controller.signal})
       data=await response.json()
     }
-  }catch{throw Error('暂时连不上会员服务，请稍后重试。制图室和拼豆台仍可直接使用。')}
+  }catch{throw Error('暂时连不上会员服务，请稍后重试。')}
   finally{clearTimeout(timer)}
   if(!response.ok||data.error){
-    if(response.status===401&&token&&!['register','start','login','reset'].includes(action)){
+    if(response.status===401&&sentToken===token&&token&&!['register','start','login','reset'].includes(action)){
       remember('')
+      window.dispatchEvent(new Event('pds-session-expired'))
       if(action==='me'||action==='daily')return rpc(action)
     }
     throw Error(data.error||'服务暂时不可用，请稍后再试')
   }
+  if(sentToken!==token)throw Error('账号已切换，请重新操作')
   if(['register','login'].includes(action)){
     if(!data.token)throw Error('登录未完成，请重新登录')
     remember(data.token)
@@ -66,7 +69,7 @@ const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 const hex=data=>Array.from(new Uint8Array(data),n=>n.toString(16).padStart(2,'0')).join('')
 const digest=async data=>hex(await crypto.subtle.digest('SHA-256',data))
 async function checked(data,sha){
-  if(await digest(data)!==sha)throw Error('图纸校验失败，请在已领列表重新下载')
+  if(await digest(data)!==sha)throw Error('图纸校验失败，请联系站主核对下载记录')
   return new Blob([data],{type:'image/png'})
 }
 async function chart(id,action){
@@ -76,7 +79,7 @@ async function chart(id,action){
   const item=(await inventory)[id]
   if(!item)throw Error('作品已更新，请刷新')
   const res=await fetch('./sealed/'+id+'.bin',{cache:'no-cache',redirect:'error'})
-  if(!res.ok)throw Error('文件未能读取，当天重复下载不扣名额')
+  if(!res.ok)throw Error('未读取到文件，本次没有扣下载次数')
   const sealed=new Uint8Array(await res.arrayBuffer())
   if(await digest(sealed)!==item.sealed)throw Error('文件版本已改变，请刷新图纸馆')
   const grant=await rpc(action,{id,sha:item.sha})
@@ -88,12 +91,13 @@ async function chart(id,action){
 async function post(id,action){
   const first=await rpc(action,{id,part:0}),parts=[bytes(first.part)]
   for(let i=1;i<first.parts;i++){
-    const next=await rpc(action,{id,part:i})
+    const next=await rpc(action,{id,part:i,ticket:first.ticket})
     if(next.sha!==first.sha||next.parts!==first.parts)throw Error('稿件已更新，请重新打开')
     parts.push(bytes(next.part))
   }
   return checked(await new Blob(parts).arrayBuffer(),first.sha)
 }
+export const rememberCover=p=>cache.set(p.id,'data:image/png;base64,'+p.thumb)
 export const thumbnail=id=>cache.get(id)||''
 export const image=id=>id.startsWith('sub_')?post(id,'image'):chart(id,'image')
 export const response=async id=>new Response(await image(id.split('/').at(-1)),{headers:{'Content-Type':'image/png'}})
@@ -129,6 +133,6 @@ export async function request(path,fields,blob,say){
   const payload={...query,...fields}
   if(fields?.action)payload.change=fields.action
   const data=await rpc(op==='email/start'?'start':op,payload)
-  if(op==='wall')for(const p of data.items)cache.set(p.id,'data:image/png;base64,'+p.thumb)
+  if(['wall','author','space'].includes(op))for(const p of data.items)cache.set(p.id,'data:image/png;base64,'+p.thumb)
   return data
 }
