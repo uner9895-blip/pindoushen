@@ -1,5 +1,5 @@
 import {books,keep,openSaved,readTask,saveTask} from './local-books.js?g6'
-import {verifiedPlate} from './edition.js'
+import {verifiedPlate} from './edition.js?shelf4'
 import {thumbnail} from './projects.js?g6'
 import {labelInk} from './model.js?g6'
 import {layout,workClock,readView,pinView,alphaInfo,drawSwatchMap} from './work-surface.js'

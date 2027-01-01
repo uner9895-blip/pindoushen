@@ -102,7 +102,7 @@ function leaveBench(){
 async function displayBench(){
   if(workshop?.active)return
   try{
-    readyWorkshop??=Promise.all([import('./assembly.js?light1'),colorTable()]).then(([mod,table])=>mod.assembly(table,{
+    readyWorkshop??=Promise.all([import('./assembly.js?shelf4'),colorTable()]).then(([mod,table])=>mod.assembly(table,{
       exit:leaveBench,photo(file){deskPending=file}
     }))
     workshop=await readyWorkshop
@@ -299,7 +299,7 @@ function renderList(){
 }
 async function gallery(){
   if(!works.length)try{
-    ;[works,covers]=await Promise.all([json('./catalog.json?shelf3'),json('./exhibition.json').catch(()=>({}))])
+    ;[works,covers]=await Promise.all([json('./catalog.json?shelf4'),json('./exhibition.json?shelf4').catch(()=>({}))])
     for(const f of new Set(works.map(w=>w.series)))$('#filter').add(new Option(f,f))
     const featured=works.find(w=>w.name==='驯雪'&&w.size==='104x104'&&covers[w.normal])
     if(featured){
