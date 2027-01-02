@@ -675,7 +675,7 @@ function handleLink(e){
 async function boot(){
   if(live){
     window.pdsOriginal=live.response
-    const {integrate}=await import('./atelier.js?space1')
+    const {integrate}=await import('./atelier.js?rail2')
     shell=integrate({el,action,api,body,show,run,say,books,compose,today,dashboard,logout,live,refresh,drawWall,
       card,panel,btn,gate,login,current:()=>current,protectedRoute,showBalance})
     window.addEventListener('pds-session-expired',()=>{

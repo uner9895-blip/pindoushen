@@ -144,7 +144,6 @@ button.pds-save[aria-pressed=true] .pds-line{fill:var(--pds-seal);stroke:var(--p
  #shelf .links a:first-child{justify-content:flex-start}
  #shelf .links .toBench{min-height:34px;padding:5px 6px;margin:0;letter-spacing:0;font-size:12px}
  #shelf .pds-metrics{font-variant-numeric:tabular-nums;font-size:clamp(11px,3.05vw,13px)}
- #gallery #seriesNav{mask-image:linear-gradient(to right,black 93%,transparent);padding-right:16px}
 }
 @media(prefers-reduced-motion:no-preference){
  #gallery .pds-card .peek img{transition:transform .52s cubic-bezier(.19,.74,.2,1)}
@@ -230,9 +229,17 @@ body[data-scene=gallery] #gallery::after{opacity:.026}
  background-color:#fffdf6db;backdrop-filter:blur(12px);border-color:#59412638
 }
 #gallery .mast h2{color:#182f39;letter-spacing:.08em}
-#gallery #seriesNav{border-bottom:0;gap:clamp(18px,1.8vw,30px)}
-#gallery #seriesNav button{color:#33464a}
-#gallery #seriesNav button:is(:hover,[aria-pressed=true]){color:#982f1b}
+/* Keep the blossoms outside the reading plane, including without backdrop filters. */
+#gallery #seriesNav{
+ box-sizing:border-box;padding-inline:14px;gap:0 18px;
+ background:rgba(255,251,241,.89);backdrop-filter:blur(8px);
+ border-block:1px solid #94642b30;border-radius:4px;
+ scroll-padding-inline:14px
+}
+#gallery #seriesNav button{color:#213b40;min-height:42px;padding-block:9px;white-space:nowrap}
+#gallery #seriesNav button:is(:hover,[aria-pressed=true]){color:#922f1a}
+#gallery #seriesNav button[aria-pressed=true]::after{background:currentColor}
+#gallery #seriesNav button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 #gallery .pds-filter{margin:0;border:0}
 #gallery .pds-filter summary{width:fit-content;max-width:100%;gap:9px}
 #gallery .pds-filter summary::after{margin-left:8px;font-weight:600}
@@ -248,27 +255,37 @@ body[data-scene=gallery] #gallery::after{opacity:.026}
 #gallery #reader-wall[data-open=yes] .desk-strip{background:#faf7f0f5;padding:12px;border-radius:6px}
 @media(min-width:960px){
  body[data-rail] #gallery .mast{justify-content:flex-start;gap:clamp(16px,3vw,58px)}
- body[data-rail] #gallery #seriesNav{width:fit-content;max-width:100%}
- body[data-rail] #gallery #seriesNav button{font-size:15px}
+ body[data-rail] #gallery #seriesNav{
+  width:100%;flex-wrap:wrap;justify-content:space-between;column-gap:14px
+ }
+ body[data-rail] #gallery #seriesNav button{font-size:clamp(14px,1.1cqi,15px);letter-spacing:.02em}
  body[data-rail] #gallery #day-note{gap:8px 15px}
  body[data-rail] #gallery #day-note span{color:#445356}
  body[data-rail] #gallery #day-note button{white-space:nowrap}
  body[data-rail] #gallery #day-note button:hover{text-decoration:underline}
  body[data-rail] #gallery #shelf{padding-top:24px}
 }
+@container pds-works (max-width:1180px){
+ body[data-rail] #gallery #seriesNav{max-width:min(100%,740px);column-gap:18px}
+ body[data-rail] #gallery #seriesNav button{min-height:36px;padding-block:6px}
+}
 @media(max-width:1220px){
  body[data-scene=gallery] #gallery::before{height:270px;background-size:100% auto;
   mask-image:linear-gradient(90deg,transparent 29%,#0002 60%,#000 79%),linear-gradient(#000 55%,transparent 97%)}
- body[data-rail] #gallery #seriesNav button{font-size:14px}
  #gallery #day-note{font-size:13px}
 }
 @media(max-width:959px){
  body[data-scene=gallery] #gallery::before{height:clamp(158px,29vw,251px)}
- #gallery #seriesNav{gap:18px}
+ #gallery #seriesNav{--slots:7;scroll-snap-type:x mandatory;gap:0;padding-inline:0;scroll-padding-inline:0}
+ #gallery #seriesNav button{flex-basis:calc(100% / var(--slots));scroll-snap-align:start;letter-spacing:normal}
+ #gallery #seriesNav button[aria-pressed=true]::after{inset-inline:14%}
  body[data-scene=gallery] #gallery .mast{justify-content:flex-start;gap:22px}
  body[data-scene=gallery] #gallery .hallFind input{width:clamp(125px,20vw,190px)}
  body[data-scene=gallery] #gallery::before{mask-image:linear-gradient(90deg,transparent 28%,#0002 53%,#000 76%),linear-gradient(#000 59%,transparent 97%)}
 }
+@media(max-width:679px){#gallery #seriesNav{--slots:5}}
+@media(max-width:499px){#gallery #seriesNav{--slots:4}}
+@media(max-width:379px){#gallery #seriesNav{--slots:3}}
 @media(max-width:620px){
  body[data-scene=gallery] #gallery::before{background-size:auto 100%;background-position:65% top;height:160px;
   mask-image:linear-gradient(90deg,transparent 12%,#0002 45%,#000 66%),linear-gradient(#000 36%,transparent 80%)}

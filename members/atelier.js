@@ -146,9 +146,8 @@ export function integrate(ctx){
   const wide=matchMedia('(min-width: 960px)')
   const rail=document.createElement('nav')
   rail.setAttribute('aria-label','网站导航')
-  const storageKey='pds:navigation:compact'
-  let compact=false
-  try{compact=localStorage.getItem(storageKey)==='1'}catch{}
+  // Keep the choice while navigating this page, never across new page loads.
+  let compact=true
   function syncMenu(){
     const expanded=wide.matches?!compact:drawer.open
     const label=expanded?'收起侧边栏':'展开侧边栏'
@@ -200,7 +199,6 @@ export function integrate(ctx){
   toggle.onclick=()=>{
     if(wide.matches){
       compact=!compact
-      try{localStorage.setItem(storageKey,compact?'1':'0')}catch{}
     }else{
       syncAccount();syncScene()
       drawer.showModal()
